@@ -975,21 +975,76 @@ function buildPrompt(){
     prev?"前問の流れ:\n"+prev:"",
     "今回:第"+(state.idx+1)+"問 "+q.scene,
     "相手:"+q.speaker+"（"+q.relation+"）",
-    "背景:"+q.context,
+    "背景（採点の参考。心の声・反応の主題にしない）:"+q.context,
     "相手の言葉:「"+q.question+"」",
     "返答:「"+a.answer+"」",
     state.retryCount>0?"前回出力が切れた。各項目を特に短くしJSONを完結させること。":"",
-    "innerVoice・reason・reaction・adviceはすべて、今回の質問・背景・返答だけに即して書くこと。今回の質問と関係ない物・場面・人物を出さないこと。前問の流れは参考のみで、前問の物や場面を持ち込まないこと。",
-    "innerVoiceは、相手欄の人物（"+q.speaker+"）本人が口には出さない本音を、その人物らしい口調で、クスッと笑える調子で短く書く。別の人物の口調にしない。返答によって変わり、良い返答でも少しだけオチを残す。人格や容姿は否定しない。",
+    "innerVoiceの定義:"+q.speaker+"がプレイヤーの返答「"+a.answer+"」を聞いた直後の、口に出さない内心の反応。返答の内容そのもの（言ったこと・態度・約束したこと・断り方）への反応として書く。返答だけ読んでも意味が通る一文にすること。",
+    "innerVoiceでは、背景説明にある人数・準備・片付け・お金・日数などの要素を主題にしない。返答にない新しい人数・人物・用事・物を出さない。誰の家・誰の負担・誰の約束かを取り違えない（心の声の「私」は"+q.speaker+"）。返答が相手の言葉とずれている場合は、背景の話を勝手に進めず、そのずれへの戸惑いとして書く。",
+    "innerVoiceは"+q.speaker+"らしい口調で短く、クスッと笑える調子で書く。別の人物の口調にしない。返答によって変わり、良い返答でも少しだけオチを残す。人格や容姿は否定しない。",
+    "reactionも同様に、その返答を聞いた直後の"+q.speaker+"の様子と、その人物本人のセリフだけを書く。背景の要素を広げたり、返答にない人数・人物・用事・物を出したりしない。",
+    "reason・adviceは今回の質問と返答だけに即して書く。今回の質問と関係ない物・場面・人物を出さない。前問の流れは参考のみで、前問の物や場面を持ち込まない。",
     "出力形式:score（0-100の整数）、innerVoice（文字列）、metrics（air・escape・favor・sermon・humor・leak、各0-100の整数）、reason・reaction・advice（各文字列）、moodDelta（-30〜30の整数）を持つJSONオブジェクト1つだけを出力すること。",
-    "reasonには返答の言葉を引用して採点の根拠を、reactionには相手欄の人物（"+q.speaker+"）の様子と、その人物本人のセリフを、adviceには次に使える具体的な言い回しを書くこと。各項目は短く。scoreは指標平均でなく全体の出来。"
+    "reasonには返答の言葉を引用して採点の根拠を、adviceには次に使える具体的な言い回しを書くこと。各項目は短く。scoreは指標平均でなく全体の出来。"
   ].filter(Boolean).join("\n");
+}
+
+// 文中の数字（人数・金額・日数など）を値の集合として取り出す。
+// permissive=true（質問・返答・背景側）では見つかった数字をすべて許容側に入れ、
+// false（心の声・反応側）では根拠確認が要る数字だけを返す:
+// 算用数字はすべて、漢数字は「十八」「二十」等の複合か、
+// 「二人」「三泊」のように助数詞を伴う2以上（「一人」「一泊」等の慣用は除く）。
+function extractNumbers(text,permissive){
+  var values={};
+  var t=String(text==null?"":text).replace(/[０-９]/g,function(c){
+    return String.fromCharCode(c.charCodeAt(0)-0xFEE0);
+  });
+  var m;
+  var arabic=/(\d[\d,]*)(万|億|千)?/g;
+  while((m=arabic.exec(t))!==null){
+    var base=parseInt(m[1].replace(/,/g,""),10);
+    var v=base;
+    if(m[2]==="万") v=base*10000;
+    else if(m[2]==="億") v=base*100000000;
+    else if(m[2]==="千") v=base*1000;
+    values[v]=true;
+    values[base]=true;
+  }
+  var digits={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+  var units={"十":10,"百":100,"千":1000};
+  var bigs={"万":10000,"億":100000000};
+  var counters="人泊日円歳才名組倍割軒";
+  var kanji=/[一二三四五六七八九十百千万億]+/g;
+  while((m=kanji.exec(t))!==null){
+    var seq=m[0];
+    // 「四六時中」「一二三」のような数字の並びは数値として扱わない
+    if(/[一二三四五六七八九]{2}/.test(seq)) continue;
+    var total=0,section=0,num=0,i,ch;
+    for(i=0;i<seq.length;i++){
+      ch=seq.charAt(i);
+      if(digits[ch]) num=digits[ch];
+      else if(units[ch]){ section+=(num||1)*units[ch]; num=0; }
+      else if(bigs[ch]){ section+=num; total+=(section||1)*bigs[ch]; section=0; num=0; }
+    }
+    var value=total+section+num;
+    if(permissive){ values[value]=true; continue; }
+    var next=t.charAt(m.index+seq.length);
+    var next2=t.substr(m.index+seq.length,2);
+    if(next==="番") continue; // 十八番・一番などの慣用
+    var hasCounter=counters.indexOf(next)>=0||next2==="家族"||next2==="世帯";
+    if(seq.length>=2){ values[value]=true; continue; }
+    if(digits[seq]&&digits[seq]>=2&&hasCounter) values[value]=true;
+    else if(units[seq]&&hasCounter) values[value]=true;
+  }
+  return values;
 }
 
 // 厳格な検証: score・innerVoice・metrics6項目・reason/reaction/advice・moodDelta が
 // 全て揃った応答だけを採点結果として採用する。1つでも欠けたら
 // 代替文や平均補完はせず「不完全」として失敗扱いにする。
-function parseScoreItem(raw){
+// contextText（質問文・返答・背景）にない数字が心の声・反応に
+// 含まれていたら、背景や想像から勝手に広げた応答として同じく棄却する。
+function parseScoreItem(raw,contextText){
   function incomplete(){
     var e=new Error("incomplete"); e.diag="不完全"; e.incomplete=true; return e;
   }
@@ -1014,7 +1069,7 @@ function parseScoreItem(raw){
   // reason・reaction・advice: 空でない文字列（各5文字以上）。
   // プロンプトの指示文や項目名、出力例の丸写しが混入した応答は
   // 不完全として棄却し、他の接続先の応答を待つ。
-  var META=/60文字|1文|セリフ含め|セリフを含め|文字以内|文字数|JSON|出力形式|出力例|採点理由を|相手の反応を|次に使える一言を|相手の様子とセリフ|各項目は短く|心の声を|心の声:|innerVoice|口には出さない本音を|クスッと笑える調子|オチを残す|reason|reaction|advice|今回の質問と関係ない|前問の流れは参考|別の人物の口調|相手欄の人物/i;
+  var META=/60文字|1文|セリフ含め|セリフを含め|文字以内|文字数|JSON|出力形式|出力例|採点理由を|相手の反応を|次に使える一言を|相手の様子とセリフ|各項目は短く|心の声を|心の声:|innerVoice|口には出さない本音を|クスッと笑える調子|オチを残す|reason|reaction|advice|今回の質問と関係ない|前問の流れは参考|別の人物の口調|相手欄の人物|返答を聞いた直後|内心の反応|主題にしない|新しい人数|取り違えない|ずれへの戸惑い|背景の要素を広げ|返答の内容そのもの|意味が通る一文/i;
   // 旧プロンプトの例文とその断片。質問と無関係にコピーされてきた応答は
   // 不完全として棄却し、他の接続先の応答を待つ（この一覧自体はAIへ送らない）。
   var EXAMPLES=[
@@ -1046,7 +1101,7 @@ function parseScoreItem(raw){
   }
   // moodDelta: 数値
   if(typeof raw.moodDelta!=="number"||!isFinite(raw.moodDelta)) throw incomplete();
-  return {
+  var result={
     score:Math.round(score),
     innerVoice:innerVoice(raw.innerVoice),
     metrics:metrics,
@@ -1055,14 +1110,26 @@ function parseScoreItem(raw){
     advice:txt(raw.advice),
     moodDelta:clampInt(raw.moodDelta,-30,30)
   };
+  // 心の声・反応に、質問文・返答・背景のどこにもない数字
+  // （人数・金額・日数など）があれば不完全として棄却する。
+  if(contextText){
+    var allowed=extractNumbers(contextText,true);
+    [result.innerVoice,result.reaction].forEach(function(text){
+      var found=extractNumbers(text,false);
+      Object.keys(found).forEach(function(v){
+        if(!allowed[v]) throw incomplete();
+      });
+    });
+  }
+  return result;
 }
 
-function parseSingle(text){
+function parseSingle(text,contextText){
   var start=text.indexOf("{"), end=text.lastIndexOf("}");
   if(start<0||end<=start) throw new Error("parse");
   var raw=JSON.parse(text.slice(start,end+1));
   if(raw&&Array.isArray(raw.results)&&raw.results.length) raw=raw.results[0];
-  return parseScoreItem(raw);
+  return parseScoreItem(raw,contextText);
 }
 
 function extractContents(data){
@@ -1105,7 +1172,7 @@ function aiAttempts(){
   ];
 }
 
-function callOne(attempt,prompt,controllers){
+function callOne(attempt,prompt,controllers,contextText){
   var controller=("AbortController" in window)?new AbortController():null;
   if(controller&&controllers) controllers.push(controller);
   var timedOut=false;
@@ -1133,7 +1200,7 @@ function callOne(attempt,prompt,controllers){
     if(!texts.length) throw fail("empty");
     var sawIncomplete=false;
     for(var i=0;i<texts.length;i++){
-      try{ return parseSingle(texts[i]); }
+      try{ return parseSingle(texts[i],contextText); }
       catch(e){ if(e&&e.incomplete) sawIncomplete=true; }
     }
     // 不完全な応答は失敗扱い。並列レース側は他の接続先を待ち続ける。
@@ -1148,7 +1215,7 @@ function callOne(attempt,prompt,controllers){
   });
 }
 
-function callAI(prompt,notify){
+function callAI(prompt,notify,contextText){
   var attempts=aiAttempts();
   var groups=[attempts.slice(0,3),attempts.slice(3)];
   var diagSlots=new Array(attempts.length);
@@ -1157,7 +1224,7 @@ function callAI(prompt,notify){
     return new Promise(function(resolve,reject){
       var remaining=group.length, settled=false, controllers=[];
       group.forEach(function(attempt,i){
-        callOne(attempt,prompt,controllers).then(function(result){
+        callOne(attempt,prompt,controllers,contextText).then(function(result){
           if(settled) return;
           settled=true;
           controllers.forEach(function(c){ try{c.abort();}catch(e){} });
@@ -1253,7 +1320,9 @@ function runScoring(){
   }
   tick();
   var timer=setInterval(tick,500);
-  callAI(buildPrompt(),function(n){ groupNo=n; tick(); })
+  var q=state.questions[state.idx];
+  var contextText=q.question+"\n"+state.answers[state.idx].answer+"\n"+q.context;
+  callAI(buildPrompt(),function(n){ groupNo=n; tick(); },contextText)
   .then(function(result){
     clearInterval(timer); state.busy=false;
     state.answers[state.idx].result=result;
