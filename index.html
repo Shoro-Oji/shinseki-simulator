@@ -47,6 +47,7 @@
   textarea:focus{outline:3px solid rgba(199,62,44,.35);border-color:#c73e2c}
   .hint{font-size:12.5px;color:#6b6575;margin-top:8px}
   .alert{background:#fdf3f0;border:1px solid #eec9c0;color:#8c2b1d;border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .diag{font-size:12px;color:#8a8296;margin-top:8px;word-break:break-all;line-height:1.6}
   .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid #e3dccb;padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:20}
   .bar .inner{max-width:720px;margin:0 auto;display:flex;gap:10px}
   button.primary{flex:1;background:#c73e2c;color:#fff;border:0;border-radius:14px;font:inherit;font-weight:900;font-size:17px;padding:15px 18px;cursor:pointer;min-height:54px}
@@ -856,32 +857,17 @@ var META = {
 };
 
 var STANCE_LABELS = {
-  wife:"妻側（旦那と一緒に旦那の実家へ帰省した妻。姑・小姑・舅の小言や詮索を、角を立てずにやり過ごせるか試される立場）",
-  husband:"夫側（妻と一緒に自分の実家へ帰省した夫。妻と母の板挟みの中で、妻を守り、妻との約束を守り、親へは自分から伝えられるか試される立場）",
-  mother:"姑側（息子夫婦を迎える母。寂しさと配慮の板挟みの中で、罪悪感を煽らず、夫婦の境界を尊重して迎えられるか試される立場。悪役ではなく、寂しさと配慮の間で揺れる人物として評価すること）",
-  father:"舅側（息子夫婦を迎える父。酒の席で説教せず、嫁を守る一言を言い、妻（姑）の負担を減らし、感謝を言葉にできるか試される立場）"
+  wife:"妻（旦那と旦那の実家へ帰省。姑・小姑・舅の小言を角立てずやり過ごす）",
+  husband:"夫（妻と自分の実家へ帰省。妻と母の板挟み）",
+  mother:"姑（息子夫婦を迎える母。寂しさと配慮の板挟み。悪役として評価しない）",
+  father:"舅（息子夫婦を迎える父。酒の席で説教しない）"
 };
 
 var STANCE_CRITERIA = {
-  wife:"- プレイヤーは旦那と一緒に旦那の実家へ帰省した妻。相手は姑・小姑・舅。勝つことが目的ではなく、角を立てず、次回も無理なく来られる関係を保ちながら小言や詮索をやり過ごすことが目的。姑のやり方や息子（旦那）への愛情を否定せずに受け止めつつ、自分の家庭のやり方や境界線を守れたかを重視すること。旦那が近くにいる場面では、旦那を悪者にしたり告げ口したりせず、さりげなく味方につけられたかも見ること。何でも我慢して引き受ける返し（次回の帰省・家事・子預かり等の約束の安請け合い）は将来の負担を増やすので満点にしないこと。小姑とは張り合わず、味方にできると強い。特に評価すること：旦那を味方につける返し（旦那に確認・同席を求める、旦那の言葉として伝える等）、『夫婦で相談して決めました』と示して妻だけの責任にしない返し、全部引き受けず具体的な担当を一つだけ引き受ける返し（例：食後の皿洗いは私がします）、帰る日・滞在日数・お年玉や滞在費の金額など境界をその場で曖昧に約束せず持ち帰って相談する返し。減点すること：我慢しすぎて滞在中ずっと働く・合わせ続ける約束、その場の空気に押されて追加出費（お年玉の上乗せ、高価な手土産、滞在費）や長期滞在・次回帰省を約束する返し、旦那の愚痴や告げ口で味方を失う返し。",
-  husband:"- プレイヤーは妻と一緒に自分の実家へ帰省した夫。相手は妻・母・父・妹など。目的は、妻を守り、妻との約束を守りながら、親の寂しさや面子も潰さないこと。特に評価すること：妻を守る一言（母の小言を止める、妻の味方だとその場で示す）、妻との約束（帰る時間、滞在日数、飲む量等）を守る返し、日帰り・一泊・セパレート帰省などの変更を妻のせいにせず『夫婦で決めた』と自分から親へ伝える返し、片付けや家事を自分もやる返し、曖昧に先送りせず具体的な段取り（いつ、誰が、どう伝えるか）を示す返し。減点すること：妻に我慢を求める返し（『正月くらい聞き流して』等）、寝る・飲んで逃げる返し、母の味方だけする返し、妻に判断や伝達を丸投げする返し、その場しのぎで母と妻の両方に矛盾した約束をする返し。",
-  mother:"- プレイヤーは息子夫婦を迎える姑。相手は息子・嫁・娘・夫。姑を悪役として評価しないこと。寂しさと配慮の板挟みとして、気持ちをどう伝えるかが目的。特に評価すること：罪悪感を煽らずに寂しさや希望を直接伝える返し（『会えなくて寂しいけれど、わかったよ』のように寂しさと了解を両立させる）、手伝ってほしいことやお願いを回りくどくなく直接頼む返し、夫婦の境界（滞在日数、子育て、写真の扱い、嫁の実家とのバランス）を尊重する返し、短い滞在や日帰りでも来てくれたことに感謝する返し、嫁への不満を息子経由で責めず、自分の言葉で穏やかに伝える返し、別の日に会う等の代替案を自分から出す返し。減点すること：『嫁なら当然』『息子と孫だけで十分』等の嫌味、他の親戚・娘家族・嫁の実家との比較、布団や料理を用意したことを盾にした引き止めの圧、理由を問いつめる返し、息子に嫁を責めさせる返し。寂しさを正直に伝えること自体は減点しない。責める形になっているかを見ること。",
-  father:"- プレイヤーは息子夫婦を迎える舅。相手は息子・嫁・妻（姑）・親戚。目的は、酒の席で説教せず、嫁を守り、妻の負担を減らし、感謝を言葉にして、息子夫婦がまた来たくなる場を作ること。特に評価すること：酔っても説教や詮索をしない返し、嫁を守る一言（妻や親戚の小言・比較から嫁をかばう）、妻（姑）の負担を減らす返し（自分が台所に立つ、息子に片付けをさせる、妻を休ませる）、手土産や帰省への感謝を言葉にする返し、来年の帰省の約束を迫らず『来られる時に』と余地を残す返し、家ルール（お風呂の順番、布団、暖房）を具体的に説明して嫁の不安を減らす返し。減点すること：息子の給料・仕事の詮索、『男なら甲斐性を』等の説教、酒の強要、嫁の働き方や子育てへの価値観の押し付け、妻の小言に同調して嫁を追い込む返し。"
-};
-
-var STANCE_METRICS = {
-  wife:["- escape（やり過ごし力）：小言や詮索を深掘りされず、約束も背負い込まずに話題を移せたか",
-        "- favor（義実家好感度）：姑・小姑・舅が「いいお嫁さんだ」と思うか。媚びすぎ・我慢しすぎは好感度だけで満点にしない",
-        "- sermon（小言耐性）：次の小言や詮索の入口を作っていないか（高いほど安全）"],
-  husband:["- escape（妻を守る力）：妻をその場で守り、妻との約束を守れたか。逃げ・先送りは低くする",
-        "- favor（妻と母の好感度）：妻と母の両方が「味方でいてくれた」と思えるか。片方だけを立てた場合は満点にしない",
-        "- sermon（板挟み耐性）：次の板挟み（小言・引き止め・約束の蒸し返し）の入口を作っていないか（高いほど安全）"],
-  mother:["- escape（距離感）：近すぎず遠すぎず、夫婦の境界を尊重しながら気持ちを伝えられたか",
-        "- favor（息子夫婦好感度）：息子夫婦が「また来たい」と思うか。我慢しすぎて寂しさを抱え込むだけの返しは満点にしない",
-        "- sermon（嫌味回避力）：比較・嫌味・引き止めの圧になっていないか（高いほど安全）"],
-  father:["- escape（説教回避力）：説教・詮索・価値観の押し付けにならずに場を収められたか",
-        "- favor（家族好感度）：嫁・息子・妻の誰もが「守られた」「楽になった」と思えるか",
-        "- sermon（酒の自制心）：酒の強要や酔っての本音の押し付けになっていないか（高いほど安全）"]
+  wife:"姑の面子を立て自分の家庭の境界を守る。旦那を味方につける、『夫婦で決めた』と示す、担当を一つだけ引き受ける、帰る日・金額・次回をその場で約束せず持ち帰る返しを高評価。我慢しすぎ、追加出費・長期滞在の安請け合い、旦那の愚痴・告げ口は減点。",
+  husband:"妻をその場で守り妻との約束を守り、母の面子も潰さない。帰省変更を妻のせいにせず『夫婦で決めた』と自分から親へ伝え、家事も自分がやる、具体的な段取りを示す返しを高評価。妻に我慢を求める、寝る・飲んで逃げる、母の味方だけ、丸投げ、矛盾した約束は減点。",
+  mother:"寂しさを責めず直接伝え、了解と両立させる。お願いは回りくどくなく直接頼み、滞在日数・子育て・写真など夫婦の境界を尊重し、短い滞在にも感謝し代替案を出す返しを高評価。『嫁なら当然』等の嫌味、比較、布団・料理を盾にした引き止め、問いつめ、息子に嫁を責めさせる返しは減点。寂しさ自体は減点しない。",
+  father:"説教・詮索せず嫁を守り、妻（姑）の負担を減らし、感謝を言葉にし、来年の約束を迫らず余地を残し、家ルールを具体的に説明する返しを高評価。給料詮索、『男なら甲斐性』等の説教、酒の強要、働き方・子育てへの価値観押し付け、妻の小言への同調は減点。"
 };
 
 function metricLabels(stance){
@@ -1194,78 +1180,52 @@ function showQuestion(errorMsg, preserved){
 function buildPrompt(){
   var q=state.questions[state.idx];
   var a=state.answers[state.idx];
+  function cut(t,n){ t=String(t==null?"":t); return t.length>n?t.slice(0,n)+"…":t; }
   var prev=state.answers.slice(0,state.idx).map(function(x,i){
-    return "第"+(i+1)+"問（"+x.q.scene+"）"+x.q.speaker+"「"+x.q.question+"」への返答：「"+x.answer+"」"
-      +(x.result?"（"+x.result.score+"点、相手の反応："+x.result.reaction+"）":"");
+    return (i+1)+":"+x.q.scene+(x.result?" "+x.result.score+"点":"")
+      +" 返答「"+cut(x.answer,35)+"」"
+      +(x.result?" 反応「"+cut(x.result.reaction,25)+"」":"");
   }).join("\n");
-  var brevity=state.retryCount>0
-    ? "- 前回、出力が途中で切れて読み取れませんでした。今回は各項目を特に短くし、JSONを最後まで完結させることを最優先してください。\n"
-    : "";
+  var labels=metricLabels(state.stance).map(function(m){return m.key+"="+m.label;}).join(", ");
   return [
-    "あなたは「正月の親戚の面倒な質問シミュレーター」の審査員です。プレイヤーが書いた返しを、文脈を読んで精密に採点してください。5問は同じ正月帰省の流れなので、前の場面で生まれた空気・約束・冗談も踏まえて評価してください。",
-    "",
-    "## 大前提",
-    "- 単語の有無で加点・減点しないこと。文の意味、相手との関係、場の空気、言い方の温度まで読むこと。",
-    "- 「ありがとう」「？」などの形だけ整っていても、中身が失礼・皮肉・突き放しなら高得点にしないこと。",
-    "- 逆に、決まった言い回しがなくても、相手を立てて自然に話題を移せていれば高く評価すること。",
-    "- 正月の親戚の集まりという場面で評価すること。正論でも場を壊せば低得点、曖昧でも場が和めば高得点になりうる。",
-    STANCE_CRITERIA[state.stance],
-    "- 心配や好意、寂しさから言っている相手への失礼は、特に厳しく見ること。逆に、寂しさや心配そのものを伝えることは減点しない。",
-    "- 具体的な数字・事情・本音を出しすぎると、次に深掘りされる材料になる。その危険も評価に含めること。",
-    "",
-    "## 点数の目安",
-    "- 90点前後：相手が気持ちよくなり、話題も自然に移り、深掘りの材料も残らない達人の返し",
-    "- 70点前後：角は立たないが、もう一押し聞かれる余地や小さな約束が残る",
-    "- 50点前後：その場はしのげるが、空気が少し重くなる、または事情を出しすぎている",
-    "- 30点前後：不機嫌さや皮肉が伝わり、周りが気まずくなる",
-    "- 10点前後：正面からぶつけて場を壊す。質問は止まっても正月が終わる",
-    "",
-    "## 指標（各0〜100）",
-    "- air（空気読み力）：場を壊していないか"
-  ].concat(STANCE_METRICS[state.stance]).concat([
-    "- humor（笑い）：角が立たずに笑えるか。笑いがなければ低くてよいが、無理な冗談で滑れば下げる",
-    "- leak（本音漏れ度）：数字・事情・苛立ちを出しすぎていないか。低いほど安全で、これは他と逆向きの指標",
-    "",
-    "## 出力の内容",
-    "- score：総合点。指標の平均を機械的に取るのではなく、場面全体の出来で決めること",
-    "- reason：なぜその点数か。返答の具体的な言葉を引用しながら、1〜3文で日本語で書くこと",
-    "- reaction：相手と周りの親戚がその直後にどう反応するか。セリフを含めて、1〜2文で書くこと",
-    "- advice：次に同じ場面が来たら使える一言の例を1つ、実際に口に出せる形で短く書くこと",
-    "- moodDelta：相手の機嫌がどれだけ上下するか（-30〜+30）",
-    brevity+"- reason・reaction・adviceは簡潔にすること。",
-    "",
-    "## プレイヤーの立場",
-    STANCE_LABELS[state.stance],
-    "",
-    "## これまでの流れ",
-    prev||"（第1問のため、前の場面はありません）",
-    "",
-    "## 今回の場面（第"+(state.idx+1)+"問・"+q.scene+"）",
-    "相手："+q.speaker+"（"+q.relation+"）",
-    "相手の背景："+q.context,
-    "相手の言葉：「"+q.question+"」",
-    "プレイヤーの返答：「"+a.answer+"」",
-    "",
-    "## 出力形式（厳守）",
-    "次の形のJSONオブジェクトだけを出力してください。前置き・説明・コードブロック記号は一切付けないこと。",
-    '{"score":0,"metrics":{"air":0,"escape":0,"favor":0,"sermon":0,"humor":0,"leak":0},"reason":"...","reaction":"...","advice":"...","moodDelta":0}'
-  ]).join("\n");
+    "正月帰省シミュレーターの審査員として、返答を文脈で採点しJSONだけ出力。前置き・コードブロック禁止。",
+    "立場:"+STANCE_LABELS[state.stance],
+    "基準:"+STANCE_CRITERIA[state.stance],
+    "共通:単語の有無でなく意味・関係・場の空気・温度で判断。形だけ丁寧で中身が失礼・皮肉なら低く、決まり文句がなくても自然に場が和めば高く。数字・事情・本音の出しすぎは深掘り材料として減点。",
+    "点数:90達人(相手が気持ちよく話題が移り深掘り材料なし)/70無難だが余地や小さい約束が残る/50しのげるが空気が重い・事情出しすぎ/30皮肉が伝わり気まずい/10場を壊す",
+    "指標0-100:"+labels+"（leakだけ低いほど安全）",
+    prev?"前問の流れ:\n"+prev:"",
+    "今回:第"+(state.idx+1)+"問 "+q.scene,
+    "相手:"+q.speaker+"（"+q.relation+"）",
+    "背景:"+q.context,
+    "相手の言葉:「"+q.question+"」",
+    "返答:「"+a.answer+"」",
+    state.retryCount>0?"前回出力が切れた。各項目を特に短くしJSONを完結させること。":"",
+    '出力:{"score":0,"metrics":{"air":0,"escape":0,"favor":0,"sermon":0,"humor":0,"leak":0},"reason":"返答の言葉を引用し1-2文","reaction":"相手の反応をセリフ含め1文","advice":"次に使える一言","moodDelta":0}',
+    "scoreは指標平均でなく全体の出来。moodDeltaは-30〜30。"
+  ].filter(Boolean).join("\n");
 }
 
 function parseScoreItem(raw){
-  if(!raw||typeof raw!=="object"||!raw.metrics) throw new Error("parse");
+  if(!raw||typeof raw!=="object") throw new Error("parse");
+  var m=(raw.metrics&&typeof raw.metrics==="object")?raw.metrics:raw;
+  if(m.air==null&&m.escape==null&&m.favor==null&&m.sermon==null) throw new Error("parse");
   function txt(v,fb){ v=(v==null?"":String(v)).trim(); return v||fb; }
+  var metrics={
+    air:clampInt(m.air,0,100), escape:clampInt(m.escape,0,100),
+    favor:clampInt(m.favor,0,100), sermon:clampInt(m.sermon,0,100),
+    humor:clampInt(m.humor,0,100), leak:clampInt(m.leak,0,100)
+  };
+  var score=(raw.score==null)
+    ? Math.round((metrics.air+metrics.escape+metrics.favor+metrics.sermon+metrics.humor+(100-metrics.leak))/6)
+    : clampInt(raw.score,0,100);
   return {
-    score:clampInt(raw.score,0,100),
-    metrics:{
-      air:clampInt(raw.metrics.air,0,100), escape:clampInt(raw.metrics.escape,0,100),
-      favor:clampInt(raw.metrics.favor,0,100), sermon:clampInt(raw.metrics.sermon,0,100),
-      humor:clampInt(raw.metrics.humor,0,100), leak:clampInt(raw.metrics.leak,0,100)
-    },
+    score:score,
+    metrics:metrics,
     reason:txt(raw.reason,"採点理由を取得できませんでした。"),
     reaction:txt(raw.reaction,"相手の反応を取得できませんでした。"),
     advice:txt(raw.advice,"次の一言を取得できませんでした。"),
-    moodDelta:clampInt(raw.moodDelta,-30,30)
+    moodDelta:clampInt(raw.moodDelta!=null?raw.moodDelta:raw.mood_delta,-30,30)
   };
 }
 
@@ -1277,65 +1237,96 @@ function parseSingle(text){
   return parseScoreItem(raw);
 }
 
-function extractContent(data){
+function extractContents(data){
+  var out=[];
   try{
-    var c=data.choices[0].message.content;
-    if(typeof c==="string") return c;
-    if(Array.isArray(c)) return c.map(function(part){
-      return typeof part==="string"?part:(part&&part.text)||""; }).join("");
+    var msg=data.choices[0].message||{};
+    [msg.content,msg.reasoning_content,msg.reasoning].forEach(function(c){
+      var text="";
+      if(typeof c==="string") text=c;
+      else if(Array.isArray(c)) text=c.map(function(part){
+        return typeof part==="string"?part:(part&&(part.text||part.content))||""; }).join("");
+      text=text.trim();
+      if(text&&out.indexOf(text)<0) out.push(text);
+    });
   }catch(e){}
-  return "";
+  return out;
 }
 
-// 登録不要エンドポイントのフォールバックチェーン。各20秒でタイムアウトし、
+// 登録不要エンドポイントのフォールバックチェーン。各15秒でタイムアウトし、
 // 失敗・JSONパース失敗時は次の接続先へ自動で切り替える。
 function aiAttempts(){
   return [
-    {url:"https://api.llm7.io/v1/chat/completions", model:"gemma4:31b",
-     headers:{"Content-Type":"application/json","Authorization":"Bearer unused"}},
-    {url:"https://api.llm7.io/v1/chat/completions", model:"gpt-oss:20b",
-     headers:{"Content-Type":"application/json","Authorization":"Bearer unused"}},
-    {url:"https://text.pollinations.ai/openai", model:"openai",
+    {name:"apisfreellm", url:"https://api.apisfreellm.com/v1/chat/completions", model:"free-ai",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer free"}},
+    {name:"apillmfree", url:"https://api.apillmfree.com/v1/chat/completions", model:"free-ai",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer free"}},
+    {name:"jarvisclaw", url:"https://api.jarvisclaw.ai/v1/chat/completions", model:"auto/free",
      headers:{"Content-Type":"application/json"}},
-    {url:"https://flm.stonech.at/v1/chat/completions", model:"auto",
+    {name:"cj2api", url:"https://cj2api.keh5.workers.dev/v1/chat/completions", model:"llama3.1-8B",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer unused"}},
+    {name:"llm7(gemma4:31b)", url:"https://api.llm7.io/v1/chat/completions", model:"gemma4:31b",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer unused"}},
+    {name:"llm7(gpt-oss:20b)", url:"https://api.llm7.io/v1/chat/completions", model:"gpt-oss:20b",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer unused"}},
+    {name:"pollinations", url:"https://text.pollinations.ai/openai", model:"openai",
+     headers:{"Content-Type":"application/json"}},
+    {name:"flm", url:"https://flm.stonech.at/v1/chat/completions", model:"auto",
      headers:{"Content-Type":"application/json","Authorization":"Bearer flm_anonymous"}}
   ];
 }
 
 function callOne(attempt,prompt){
   var controller=("AbortController" in window)?new AbortController():null;
-  var timer=controller?setTimeout(function(){controller.abort();},20000):null;
+  var timer=controller?setTimeout(function(){controller.abort();},15000):null;
   function done(){ if(timer)clearTimeout(timer); }
+  function fail(kind){ var e=new Error(kind); e.diag=kind; return e; }
   return fetch(attempt.url,{
     method:"POST",
     headers:attempt.headers,
     body:JSON.stringify({
       model:attempt.model,
+      temperature:0.2,
+      max_tokens:700,
       messages:[
-        {role:"system",content:"あなたは採点審査員です。指定されたJSONオブジェクトだけを出力し、前置きやコードブロックは付けないでください。"},
+        {role:"system",content:"指定されたJSONオブジェクトだけを出力してください。"},
         {role:"user",content:prompt}
       ]
     }),
     signal:controller?controller.signal:undefined
   }).then(function(res){
-    if(!res.ok){ done(); var err=new Error("http-"+res.status); err.status=res.status; throw err; }
-    return res.json();
+    if(!res.ok) throw fail(String(res.status));
+    return res.json().then(null,function(){ throw fail("parse"); });
   }).then(function(data){
+    var texts=extractContents(data);
+    if(!texts.length) throw fail("empty");
+    for(var i=0;i<texts.length;i++){
+      try{ return parseSingle(texts[i]); }catch(e){}
+    }
+    throw fail("parse");
+  }).then(function(result){
+    done(); return result;
+  },function(err){
     done();
-    var text=extractContent(data);
-    if(!text) throw new Error("parse");
-    return parseSingle(text);
-  }).catch(function(err){ done(); throw err; });
+    if(err&&err.diag) throw err;
+    if(err&&err.name==="AbortError") throw fail("timeout");
+    throw fail("network");
+  });
 }
 
 function callAI(prompt,notify){
-  var attempts=aiAttempts(), i=0, lastErr=null;
+  var attempts=aiAttempts(), i=0, diags=[];
   function next(){
-    if(i>=attempts.length) return Promise.reject(lastErr||new Error("all-failed"));
+    if(i>=attempts.length){
+      var err=new Error("all-failed"); err.diags=diags; return Promise.reject(err);
+    }
     var attempt=attempts[i]; i++;
     if(notify) notify(i,attempts.length);
     state.lastRequestAt=Date.now();
-    return callOne(attempt,prompt).catch(function(err){ lastErr=err; return next(); });
+    return callOne(attempt,prompt).catch(function(err){
+      diags.push(attempt.name+": "+((err&&err.diag)||"error"));
+      return next();
+    });
   }
   return next();
 }
@@ -1358,7 +1349,7 @@ function submitAnswer(){
   showScoring();
 }
 
-function showScoring(errorMsg){
+function showScoring(errorMsg,diags){
   var q=state.questions[state.idx];
   var a=state.answers[state.idx];
   var m=META[state.stance];
@@ -1370,6 +1361,7 @@ function showScoring(errorMsg){
     +'<div class="block"><h3>あなたの返し</h3><p class="your-answer">'+esc(a.answer)+'</p></div>'
     +'<div id="scoring-status" style="margin-top:16px"></div>'
     +(errorMsg?'<div class="alert" role="alert">'+esc(errorMsg)+'</div>':"")
+    +(diags&&diags.length?'<p class="diag">接続結果：'+esc(diags.join(" / "))+'</p>':"")
     +'</section>';
   window.scrollTo(0,0);
   if(errorMsg){
@@ -1412,7 +1404,7 @@ function runScoring(){
     showFeedback(result);
   }).catch(function(err){
     clearInterval(timer); state.busy=false; state.retryCount++;
-    showScoring("AI採点に失敗しました。回答はそのまま残っています。少し待って再送してください。再送時は、より短く採点するよう指示し直します。");
+    showScoring("AI採点に失敗しました。回答はそのまま残っています。少し待って再送してください。再送時は、より短く採点するよう指示し直します。",err&&err.diags);
   });
 }
 
