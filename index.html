@@ -78,9 +78,6 @@
   .qa .s{font-size:13px;color:#c73e2c;font-weight:900}
   .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
   .row-btns button{flex:1;min-width:150px}
-  .deploy{margin-top:30px;font-size:13.5px;color:#4c4657}
-  .deploy ol{margin:8px 0;padding-left:1.4em}
-  .deploy code{background:#ece6d8;padding:1px 6px;border-radius:6px;font-size:12.5px}
   .spin{display:inline-block;width:16px;height:16px;border:3px solid #e8c96a;border-top-color:#c73e2c;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
   @keyframes sp{to{transform:rotate(360deg)}}
 
@@ -1368,12 +1365,8 @@ function showStart(){
   });
   html+='</div><div class="note-box" style="margin-top:16px" id="stance-intro"></div>';
   if(prev) html+='<p class="prev">前回：'+esc(stanceLabel(prev.stance))+'で'+prev.total+'点（'+esc(prev.typeName)+'）</p>';
-  html+='<div class="deploy note-box"><p><strong>GitHub Pagesへの置き方</strong></p>'
-    +'<ol><li>下のボタンでこのページを <code>index.html</code> として保存</li>'
-    +'<li>GitHubリポジトリにその1ファイルを置く</li>'
-    +'<li>Settings → Pages でブランチを選ぶだけ。サーバー・APIキー設定は不要です</li></ol>'
-    +'<p>AI採点は登録不要・そのまま採点できます。一問答えるたびに、その場で点数・理由・相手の反応が表示されます。</p>'
-    +'<div class="row-btns"><button type="button" class="ghost" id="dl">index.html を保存する</button></div></div>';
+  html+='<div class="note-box" style="margin-top:16px"><p><strong>遊び方</strong></p>'
+    +'<p>立場を選んで、全5問に自分の言葉で答えてください。一問答えるたびに、AIがその場で点数・理由・相手の反応・次に使える一言を採点します。登録不要です。</p></div>';
   app.innerHTML=html;
   function renderIntro(){
     var m=META[state.stance];
@@ -1390,26 +1383,10 @@ function showStart(){
       renderIntro();
     });
   });
-  document.getElementById("dl").addEventListener("click",downloadSelf);
   renderIntro();
   window.scrollTo(0,0);
 }
 
-function downloadSelf(){
-  var clone=document.documentElement.cloneNode(true);
-  var a=clone.querySelector("#app"); if(a)a.innerHTML="";
-  var b=clone.querySelector("#bar"); if(b){b.hidden=true;}
-  var bi=clone.querySelector("#bar-inner"); if(bi)bi.innerHTML="";
-  clone.querySelector("body").classList.remove("has-bar");
-  Array.prototype.forEach.call(clone.querySelectorAll("iframe"),function(f){f.remove();});
-  var html="<!doctype html>\n"+clone.outerHTML;
-  var blob=new Blob([html],{type:"text/html;charset=utf-8"});
-  var url=URL.createObjectURL(blob);
-  var link=document.createElement("a");
-  link.href=url; link.download="index.html";
-  document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(function(){URL.revokeObjectURL(url);},4000);
-}
 
 function pickQuestions(stance){
   return STAGES[stance].map(function(stage){
