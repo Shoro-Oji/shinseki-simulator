@@ -1457,8 +1457,8 @@ function buildPrompt(){
     "相手の言葉:「"+q.question+"」",
     "返答:「"+a.answer+"」",
     state.retryCount>0?"前回出力が切れた。各項目を特に短くしJSONを完結させること。":"",
-    '出力:{"score":0,"metrics":{"air":0,"escape":0,"favor":0,"sermon":0,"humor":0,"leak":0},"reason":"返答の言葉を引用し1文・60文字以内","reaction":"相手の反応をセリフ含め1文・60文字以内","advice":"次に使える一言を1文・60文字以内","moodDelta":0}',
-    "reason・reaction・adviceは各1文・60文字以内で短く。scoreは指標平均でなく全体の出来。moodDeltaは-30〜30。"
+    '出力例:{"score":72,"metrics":{"air":70,"escape":65,"favor":75,"sermon":80,"humor":60,"leak":20},"reason":"「ありがとうございます」の一言で場が和み、深掘りの材料も残らなかった。","reaction":"姑は少し笑って「あら、ありがとう」と頷いた。","advice":"「助かります、少しだけいただきますね」と笑顔で受け取る。","moodDelta":5}',
+    "reasonには返答の言葉を引用して採点の根拠を、reactionには相手の様子とセリフを、adviceには次に使える具体的な言い回しを書くこと。各項目は短く。scoreは指標平均でなく全体の出来。moodDeltaは-30〜30。"
   ].filter(Boolean).join("\n");
 }
 
@@ -1487,10 +1487,23 @@ function parseScoreItem(raw){
     if(typeof v!=="number"||!isFinite(v)) throw incomplete();
     metrics[keys[i]]=clampInt(v,0,100);
   }
-  // reason・reaction・advice: 空でない文字列（各5文字以上）
+  // reason・reaction・advice: 空でない文字列（各5文字以上）。
+  // プロンプトの指示文や項目名、出力例の丸写しが混入した応答は
+  // 不完全として棄却し、他の接続先の応答を待つ。
+  var META=/60文字|1文|セリフ含め|セリフを含め|文字以内|文字数|JSON|出力形式|出力例|採点理由を|相手の反応を|次に使える一言を|相手の様子とセリフ|各項目は短く|reason|reaction|advice/i;
+  var EXAMPLES=[
+    "「ありがとうございます」の一言で場が和み、深掘りの材料も残らなかった。",
+    "姑は少し笑って「あら、ありがとう」と頷いた。",
+    "「助かります、少しだけいただきますね」と笑顔で受け取る。"
+  ];
   function txt(v){
     if(typeof v!=="string"||v.trim().length<5) throw incomplete();
-    return v.trim();
+    var t=v.trim();
+    if(META.test(t)) throw incomplete();
+    for(var j=0;j<EXAMPLES.length;j++){
+      if(t.indexOf(EXAMPLES[j])>=0) throw incomplete();
+    }
+    return t;
   }
   // moodDelta: 数値
   if(typeof raw.moodDelta!=="number"||!isFinite(raw.moodDelta)) throw incomplete();
