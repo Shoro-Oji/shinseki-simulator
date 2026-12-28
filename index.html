@@ -1462,26 +1462,45 @@ function buildPrompt(){
   ].filter(Boolean).join("\n");
 }
 
+// 厳格な検証: score・metrics6項目・reason/reaction/advice・moodDelta が
+// 全て揃った応答だけを採点結果として採用する。1つでも欠けたら
+// 代替文や平均補完はせず「不完全」として失敗扱いにする。
 function parseScoreItem(raw){
-  if(!raw||typeof raw!=="object") throw new Error("parse");
-  var m=(raw.metrics&&typeof raw.metrics==="object")?raw.metrics:raw;
-  if(m.air==null&&m.escape==null&&m.favor==null&&m.sermon==null) throw new Error("parse");
-  function txt(v,fb){ v=(v==null?"":String(v)).trim(); return v||fb; }
-  var metrics={
-    air:clampInt(m.air,0,100), escape:clampInt(m.escape,0,100),
-    favor:clampInt(m.favor,0,100), sermon:clampInt(m.sermon,0,100),
-    humor:clampInt(m.humor,0,100), leak:clampInt(m.leak,0,100)
-  };
-  var score=(raw.score==null)
-    ? Math.round((metrics.air+metrics.escape+metrics.favor+metrics.sermon+metrics.humor+(100-metrics.leak))/6)
-    : clampInt(raw.score,0,100);
+  function incomplete(){
+    var e=new Error("incomplete"); e.diag="不完全"; e.incomplete=true; return e;
+  }
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)) throw incomplete();
+  // score: 数値（文字列の数字も可）で 0〜100 の範囲内
+  var score=raw.score;
+  if(typeof score==="string"){
+    if(!/^-?\d+(\.\d+)?$/.test(score.trim())) throw incomplete();
+    score=Number(score);
+  }
+  if(typeof score!=="number"||!isFinite(score)||score<0||score>100) throw incomplete();
+  // metrics: 6項目すべて数値
+  var m=raw.metrics;
+  if(!m||typeof m!=="object"||Array.isArray(m)) throw incomplete();
+  var keys=["air","escape","favor","sermon","humor","leak"];
+  var metrics={};
+  for(var i=0;i<keys.length;i++){
+    var v=m[keys[i]];
+    if(typeof v!=="number"||!isFinite(v)) throw incomplete();
+    metrics[keys[i]]=clampInt(v,0,100);
+  }
+  // reason・reaction・advice: 空でない文字列（各5文字以上）
+  function txt(v){
+    if(typeof v!=="string"||v.trim().length<5) throw incomplete();
+    return v.trim();
+  }
+  // moodDelta: 数値
+  if(typeof raw.moodDelta!=="number"||!isFinite(raw.moodDelta)) throw incomplete();
   return {
-    score:score,
+    score:Math.round(score),
     metrics:metrics,
-    reason:txt(raw.reason,"採点理由を取得できませんでした。"),
-    reaction:txt(raw.reaction,"相手の反応を取得できませんでした。"),
-    advice:txt(raw.advice,"次の一言を取得できませんでした。"),
-    moodDelta:clampInt(raw.moodDelta!=null?raw.moodDelta:raw.mood_delta,-30,30)
+    reason:txt(raw.reason),
+    reaction:txt(raw.reaction),
+    advice:txt(raw.advice),
+    moodDelta:clampInt(raw.moodDelta,-30,30)
   };
 }
 
@@ -1559,10 +1578,13 @@ function callOne(attempt,prompt,controllers){
   }).then(function(data){
     var texts=extractContents(data);
     if(!texts.length) throw fail("empty");
+    var sawIncomplete=false;
     for(var i=0;i<texts.length;i++){
-      try{ return parseSingle(texts[i]); }catch(e){}
+      try{ return parseSingle(texts[i]); }
+      catch(e){ if(e&&e.incomplete) sawIncomplete=true; }
     }
-    throw fail("parse");
+    // 不完全な応答は失敗扱い。並列レース側は他の接続先を待ち続ける。
+    throw fail(sawIncomplete?"不完全":"parse");
   }).then(function(result){
     done(); return result;
   },function(err){
