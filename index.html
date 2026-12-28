@@ -106,6 +106,16 @@
   .bubble .bubble-label{display:block;font-size:12px;letter-spacing:.12em;color:#c73e2c;font-weight:900;margin-bottom:4px}
   .bubble.reaction-bubble{font-size:16.5px;background:#fdf3f0;border-color:#eec9c0}
   .bubble.reaction-bubble::before{background:#fdf3f0;border-color:#eec9c0}
+  .bubble.thought-bubble{background:#eef0f7;border:2px dashed #8b93b8;color:#2c3350;font-size:18px}
+  .bubble.thought-bubble::before{left:-16px;top:44px;width:13px;height:13px;background:#eef0f7;border:2px dashed #8b93b8;border-radius:50%;transform:none}
+  .bubble.thought-bubble::after{content:"";position:absolute;left:-27px;top:62px;width:7px;height:7px;background:#eef0f7;border:2px dashed #8b93b8;border-radius:50%}
+  .bubble.thought-bubble .bubble-label{color:#4a5480;letter-spacing:.06em}
+  .bubble.reaction-solo{margin-left:146px}
+  .bubble.reaction-solo::before{display:none}
+  .reveal-later{opacity:0;transform:translateY(10px);pointer-events:none}
+  .reveal-later.show{opacity:1;transform:none;pointer-events:auto;transition:opacity .55s ease,transform .55s ease}
+  .qa .inner-voice{background:#eef0f7;border:1px dashed #b6bcd6;border-radius:12px;padding:10px 12px;font-size:14.5px;color:#2c3350;margin:0 0 4px}
+  .qa .inner-voice strong{color:#4a5480}
   .context{margin-top:14px}
   .final-hero{text-align:center;padding-top:4px}
   .final-char{width:186px;max-width:56vw;margin:0 auto}
@@ -130,13 +140,15 @@
     .char-lg{width:92px;flex-basis:92px}
     .bubble{font-size:17px;padding:12px 13px;margin-top:10px}
     .bubble.reaction-bubble{font-size:15.5px}
+    .bubble.thought-bubble{font-size:16.5px}
+    .bubble.reaction-solo{margin-left:0}
     .intro-char{width:60px;flex-basis:60px}
     .intro-flex .intro-char{flex-basis:60px}
     .stance{flex-direction:column;align-items:flex-start;gap:2px}
     .stance .char-sm{width:48px;flex-basis:auto}
     .family-row figure{width:60px}
   }
-  @media (prefers-reduced-motion:reduce){.spin,.cast figure svg,.expr-happy svg,.expr-angry svg{animation:none}}
+  @media (prefers-reduced-motion:reduce){.spin,.cast figure svg,.expr-happy svg,.expr-angry svg{animation:none}.reveal-later,.reveal-later.show{transition:none;transform:none}}
   @media (max-width:420px){.metric{grid-template-columns:7em 1fr 2.2em}.stances{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -870,7 +882,7 @@ function showStart(){
   html+='</div><div class="note-box" style="margin-top:16px" id="stance-intro"></div>';
   if(prev) html+='<p class="prev">前回：'+esc(stanceLabel(prev.stance))+'で'+prev.total+'点（'+esc(prev.typeName)+'）</p>';
   html+='<div class="note-box" style="margin-top:16px"><p><strong>遊び方</strong></p>'
-    +'<p>立場を選んで、全5問に自分の言葉で答えてください。一問答えるたびに、AIがその場で点数・理由・相手の反応・次に使える一言を採点します。登録不要です。</p></div>';
+    +'<p>立場を選んで、全5問に自分の言葉で答えてください。一問答えるたびに、まず相手の心の声がポロッと出て、それからAIの点数・理由・相手の反応・次に使える一言が表示されます。登録不要です。</p></div>';
   app.innerHTML=html;
   function renderIntro(){
     var m=META[state.stance];
@@ -961,12 +973,13 @@ function buildPrompt(){
     "相手の言葉:「"+q.question+"」",
     "返答:「"+a.answer+"」",
     state.retryCount>0?"前回出力が切れた。各項目を特に短くしJSONを完結させること。":"",
-    '出力例:{"score":72,"metrics":{"air":70,"escape":65,"favor":75,"sermon":80,"humor":60,"leak":20},"reason":"「ありがとうございます」の一言で場が和み、深掘りの材料も残らなかった。","reaction":"姑は少し笑って「あら、ありがとう」と頷いた。","advice":"「助かります、少しだけいただきますね」と笑顔で受け取る。","moodDelta":5}',
+    'innerVoiceは、言われた相手の口には出さない本音を、クスッと笑える調子で短く書く。返答によって変わり、良い返答でも少しだけオチを残す。人格や容姿は否定しない。例:"innerVoice":"本当に座ったわね……" / "innerVoice":"その『何か』を考えるのが大変なのよ"',
+    '出力例:{"score":72,"innerVoice":"あら、助かる。でもそのお皿じゃないの","metrics":{"air":70,"escape":65,"favor":75,"sermon":80,"humor":60,"leak":20},"reason":"「ありがとうございます」の一言で場が和み、深掘りの材料も残らなかった。","reaction":"姑は少し笑って「あら、ありがとう」と頷いた。","advice":"「助かります、少しだけいただきますね」と笑顔で受け取る。","moodDelta":5}',
     "reasonには返答の言葉を引用して採点の根拠を、reactionには相手の様子とセリフを、adviceには次に使える具体的な言い回しを書くこと。各項目は短く。scoreは指標平均でなく全体の出来。moodDeltaは-30〜30。"
   ].filter(Boolean).join("\n");
 }
 
-// 厳格な検証: score・metrics6項目・reason/reaction/advice・moodDelta が
+// 厳格な検証: score・innerVoice・metrics6項目・reason/reaction/advice・moodDelta が
 // 全て揃った応答だけを採点結果として採用する。1つでも欠けたら
 // 代替文や平均補完はせず「不完全」として失敗扱いにする。
 function parseScoreItem(raw){
@@ -994,7 +1007,7 @@ function parseScoreItem(raw){
   // reason・reaction・advice: 空でない文字列（各5文字以上）。
   // プロンプトの指示文や項目名、出力例の丸写しが混入した応答は
   // 不完全として棄却し、他の接続先の応答を待つ。
-  var META=/60文字|1文|セリフ含め|セリフを含め|文字以内|文字数|JSON|出力形式|出力例|採点理由を|相手の反応を|次に使える一言を|相手の様子とセリフ|各項目は短く|reason|reaction|advice/i;
+  var META=/60文字|1文|セリフ含め|セリフを含め|文字以内|文字数|JSON|出力形式|出力例|採点理由を|相手の反応を|次に使える一言を|相手の様子とセリフ|各項目は短く|心の声を|心の声:|innerVoice|口には出さない本音を|クスッと笑える調子|オチを残す|reason|reaction|advice/i;
   var EXAMPLES=[
     "「ありがとうございます」の一言で場が和み、深掘りの材料も残らなかった。",
     "姑は少し笑って「あら、ありがとう」と頷いた。",
@@ -1009,10 +1022,19 @@ function parseScoreItem(raw){
     }
     return t;
   }
+  // innerVoice: 空でない短い文字列。指示文の混入は不完全として棄却。
+  function innerVoice(v){
+    if(typeof v!=="string") throw incomplete();
+    var t=v.trim().replace(/^[「『"“]+/,"").replace(/[」』"”]+$/,"").trim();
+    if(t.length<3||t.length>80) throw incomplete();
+    if(META.test(t)) throw incomplete();
+    return t;
+  }
   // moodDelta: 数値
   if(typeof raw.moodDelta!=="number"||!isFinite(raw.moodDelta)) throw incomplete();
   return {
     score:Math.round(score),
+    innerVoice:innerVoice(raw.innerVoice),
     metrics:metrics,
     reason:txt(raw.reason),
     reaction:txt(raw.reaction),
@@ -1082,7 +1104,7 @@ function callOne(attempt,prompt,controllers){
     body:JSON.stringify({
       model:attempt.model,
       temperature:0.2,
-      max_tokens:400,
+      max_tokens:450,
       messages:[
         {role:"system",content:"指定されたJSONオブジェクトだけを出力してください。"},
         {role:"user",content:prompt}
@@ -1236,25 +1258,38 @@ function showFeedback(result){
   var isLast=state.idx>=state.questions.length-1;
   setBand(m.kicker,m.title,m.note);
   var expr=exprForScore(result.score,state.mood);
+  // まず相手の心の声だけを見せ、少し間を置いてから点数以下を表示する
   app.innerHTML=progressHtml(true)
     +'<section class="card"><p class="scene">'+esc(q.scene)+'｜第'+(state.idx+1)+'問の採点結果</p>'
     +'<p class="question">「'+esc(q.question)+'」</p>'
     +'<div class="block"><h3>あなたの返し</h3><p class="your-answer">'+esc(a.answer)+'</p></div>'
+    +speechHtml(q.speaker,state.stance,expr,
+        '<span class="bubble-label">💭 '+esc(q.speaker)+'の心の声</span>「'+esc(result.innerVoice)+'」',"thought-bubble")
+    +'<div id="feedback-later" class="reveal-later" aria-hidden="true">'
     +'<div class="score-head" style="margin-top:16px"><span class="score-num">'+result.score+'<small> 点</small></span>'
     +'<span class="mood-delta">'+esc(m.moodLabel)+' '+(result.moodDelta>=0?"+":"")+result.moodDelta
     +' → '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>'
-    +speechHtml(q.speaker,state.stance,expr,
-        '<span class="bubble-label">相手の反応</span>'+esc(result.reaction),"reaction-bubble")
+    +'<div class="bubble reaction-bubble reaction-solo"><span class="bubble-label">相手の反応</span>'+esc(result.reaction)+'</div>'
     +metricsHtml(result.metrics)
     +'<div class="block"><h3>採点理由</h3><p>'+esc(result.reason)+'</p></div>'
     +'<div class="block"><h3>次に使える一言</h3><p class="advice">'+esc(result.advice)+'</p></div>'
-    +'</section>';
-  setBar('<button type="button" class="primary" id="next">'+(isLast?"最終結果を見る":"次の質問へ")+'</button>');
-  document.getElementById("next").addEventListener("click",function(){
-    if(isLast){ showFinal(); }
-    else{ state.idx++; state.retryCount=0; showQuestion(); }
-  });
+    +'</div></section>';
+  setBar('<button type="button" class="primary" id="next" disabled>点数は……</button>');
   window.scrollTo(0,0);
+  setTimeout(function(){
+    var later=document.getElementById("feedback-later");
+    if(!later) return;
+    later.classList.add("show");
+    later.removeAttribute("aria-hidden");
+    var next=document.getElementById("next");
+    if(!next) return;
+    next.disabled=false;
+    next.textContent=isLast?"最終結果を見る":"次の質問へ";
+    next.addEventListener("click",function(){
+      if(isLast){ showFinal(); }
+      else{ state.idx++; state.retryCount=0; showQuestion(); }
+    });
+  },1200);
 }
 
 function metricsHtml(metrics){
@@ -1297,6 +1332,7 @@ function showFinal(){
   var qaHtml=state.answers.map(function(a,i){
     return '<div class="qa"><p class="q">第'+(i+1)+'問 '+esc(a.q.scene)+'｜'+esc(a.q.speaker)+'「'+esc(a.q.question)+'」</p>'
       +'<p class="a">あなたの返し：'+esc(a.answer)+'</p>'
+      +'<p class="inner-voice"><strong>💭 '+esc(a.q.speaker)+'の心の声</strong>「'+esc(a.result.innerVoice)+'」</p>'
       +'<div class="block"><h3>採点理由</h3><p>'+esc(a.result.reason)+'</p></div>'
       +'<div class="block"><h3>相手の反応</h3><p>'+esc(a.result.reaction)+'</p></div>'
       +'<div class="block"><h3>次に使える一言</h3><p class="advice">'+esc(a.result.advice)+'</p></div>'
