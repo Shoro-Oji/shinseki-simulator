@@ -1201,8 +1201,8 @@ function buildPrompt(){
     "相手の言葉:「"+q.question+"」",
     "返答:「"+a.answer+"」",
     state.retryCount>0?"前回出力が切れた。各項目を特に短くしJSONを完結させること。":"",
-    '出力:{"score":0,"metrics":{"air":0,"escape":0,"favor":0,"sermon":0,"humor":0,"leak":0},"reason":"返答の言葉を引用し1-2文","reaction":"相手の反応をセリフ含め1文","advice":"次に使える一言","moodDelta":0}',
-    "scoreは指標平均でなく全体の出来。moodDeltaは-30〜30。"
+    '出力:{"score":0,"metrics":{"air":0,"escape":0,"favor":0,"sermon":0,"humor":0,"leak":0},"reason":"返答の言葉を引用し1文・60文字以内","reaction":"相手の反応をセリフ含め1文・60文字以内","advice":"次に使える一言を1文・60文字以内","moodDelta":0}',
+    "reason・reaction・adviceは各1文・60文字以内で短く。scoreは指標平均でなく全体の出来。moodDeltaは-30〜30。"
   ].filter(Boolean).join("\n");
 }
 
@@ -1253,8 +1253,9 @@ function extractContents(data){
   return out;
 }
 
-// 登録不要エンドポイントのフォールバックチェーン。各15秒でタイムアウトし、
-// 失敗・JSONパース失敗時は次の接続先へ自動で切り替える。
+// 登録不要エンドポイントへの並列レース。最初の3接続先へ同時に送り、
+// 最初に正常なJSON採点結果を返したものを採用して残りを中断する。
+// 3つとも失敗したら残りの接続先も同様に並列で試す。各10秒でタイムアウト。
 function aiAttempts(){
   return [
     {name:"apisfreellm", url:"https://api.apisfreellm.com/v1/chat/completions", model:"free-ai",
@@ -1276,9 +1277,11 @@ function aiAttempts(){
   ];
 }
 
-function callOne(attempt,prompt){
+function callOne(attempt,prompt,controllers){
   var controller=("AbortController" in window)?new AbortController():null;
-  var timer=controller?setTimeout(function(){controller.abort();},15000):null;
+  if(controller&&controllers) controllers.push(controller);
+  var timedOut=false;
+  var timer=controller?setTimeout(function(){timedOut=true;controller.abort();},10000):null;
   function done(){ if(timer)clearTimeout(timer); }
   function fail(kind){ var e=new Error(kind); e.diag=kind; return e; }
   return fetch(attempt.url,{
@@ -1287,7 +1290,7 @@ function callOne(attempt,prompt){
     body:JSON.stringify({
       model:attempt.model,
       temperature:0.2,
-      max_tokens:700,
+      max_tokens:400,
       messages:[
         {role:"system",content:"指定されたJSONオブジェクトだけを出力してください。"},
         {role:"user",content:prompt}
@@ -1309,26 +1312,48 @@ function callOne(attempt,prompt){
   },function(err){
     done();
     if(err&&err.diag) throw err;
-    if(err&&err.name==="AbortError") throw fail("timeout");
+    if(err&&err.name==="AbortError") throw fail(timedOut?"timeout":"aborted");
     throw fail("network");
   });
 }
 
 function callAI(prompt,notify){
-  var attempts=aiAttempts(), i=0, diags=[];
-  function next(){
-    if(i>=attempts.length){
-      var err=new Error("all-failed"); err.diags=diags; return Promise.reject(err);
-    }
-    var attempt=attempts[i]; i++;
-    if(notify) notify(i,attempts.length);
-    state.lastRequestAt=Date.now();
-    return callOne(attempt,prompt).catch(function(err){
-      diags.push(attempt.name+": "+((err&&err.diag)||"error"));
-      return next();
+  var attempts=aiAttempts();
+  var groups=[attempts.slice(0,3),attempts.slice(3)];
+  var diagSlots=new Array(attempts.length);
+  var groupIdx=0;
+  function raceGroup(group,offset){
+    return new Promise(function(resolve,reject){
+      var remaining=group.length, settled=false, controllers=[];
+      group.forEach(function(attempt,i){
+        callOne(attempt,prompt,controllers).then(function(result){
+          if(settled) return;
+          settled=true;
+          controllers.forEach(function(c){ try{c.abort();}catch(e){} });
+          resolve(result);
+        },function(err){
+          if(settled) return;
+          diagSlots[offset+i]=attempt.name+": "+((err&&err.diag)||"error");
+          remaining--;
+          if(remaining===0){ settled=true; reject(new Error("group-failed")); }
+        });
+      });
     });
   }
-  return next();
+  function nextGroup(){
+    if(groupIdx>=groups.length){
+      var err=new Error("all-failed");
+      err.diags=diagSlots.filter(function(d){ return !!d; });
+      return Promise.reject(err);
+    }
+    var group=groups[groupIdx];
+    var offset=groupIdx===0?0:groups[0].length;
+    groupIdx++;
+    if(notify) notify(groupIdx,groups.length);
+    state.lastRequestAt=Date.now();
+    return raceGroup(group,offset).catch(function(){ return nextGroup(); });
+  }
+  return nextGroup();
 }
 
 function submitAnswer(){
@@ -1382,21 +1407,22 @@ function runScoring(){
   if(state.busy) return;
   state.busy=true;
   var started=Date.now();
-  var attemptNo=1, attemptTotal=aiAttempts().length;
+  var groupNo=1;
   setBar('<button type="button" class="primary" id="scoring-btn" disabled></button>');
   function tick(){
-    var sec=Math.floor((Date.now()-started)/1000);
+    var elapsed=Date.now()-started;
+    var sec=Math.floor(elapsed/1000);
     var btn=document.getElementById("scoring-btn");
     var status=document.getElementById("scoring-status");
     if(btn) btn.innerHTML='<span class="spin"></span>AI精密採点中… '+sec+'秒';
     if(status) status.innerHTML='<p style="margin:0"><span class="spin"></span>AI精密採点中…（'+sec+'秒経過）</p>'
       +'<p class="hint">文脈を読んで採点しています。登録不要・そのまま採点できます。'
-      +(attemptNo>1?"接続先を切り替えて再試行中です（"+attemptNo+"/"+attemptTotal+"）。":"")
-      +(sec>=30?"少し時間がかかっています。このままお待ちください。":"")+'</p>';
+      +((groupNo>1||elapsed>10000)?"接続先を切り替えて再試行中です。":"")
+      +(sec>=15?"少し時間がかかっています。このままお待ちください。":"")+'</p>';
   }
   tick();
-  var timer=setInterval(tick,1000);
-  callAI(buildPrompt(),function(n,total){ attemptNo=n; attemptTotal=total; tick(); })
+  var timer=setInterval(tick,500);
+  callAI(buildPrompt(),function(n){ groupNo=n; tick(); })
   .then(function(result){
     clearInterval(timer); state.busy=false;
     state.answers[state.idx].result=result;
