@@ -1,0 +1,1445 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23c73e2c'/%3E%3C/svg%3E">
+<title>正月帰省 AI精密採点｜夫・妻・舅・姑の4視点</title>
+<meta name="description" content="同じ正月帰省を夫・妻・舅・姑の4人の立場で遊ぶ、記述式AI採点シミュレーター。全5問、AIが文脈を読んで精密採点します。">
+<script src="https://js.puter.com/v2/"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;background:#f4f1ea;color:#23202a;line-height:1.65}
+  body.has-bar{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .band{background:#1d2a4a;color:#fff;padding:26px 20px 22px;position:relative;overflow:hidden}
+  .band::after{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:#c73e2c;opacity:.9}
+  .band::before{content:"";position:absolute;right:70px;bottom:-70px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(201,162,39,.55)}
+  .band .inner{max-width:720px;margin:0 auto;position:relative;z-index:1}
+  .band .kicker{font-size:13px;letter-spacing:.18em;color:#e8c96a;font-weight:700;margin:0 0 6px}
+  .band h1{font-family:"Kaisei Decol",serif;font-size:clamp(28px,7vw,42px);line-height:1.25;margin:0;white-space:pre-line}
+  .band p.lead{margin:12px 0 0;font-size:14.5px;color:#d7dcea;max-width:34em}
+  main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+  h2{font-size:17px;margin:26px 0 10px}
+  .stances{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stance{text-align:left;background:#fff;border:2px solid #ddd6c8;border-radius:14px;padding:14px;cursor:pointer;font:inherit;min-height:44px}
+  .stance .who{font-family:"Kaisei Decol",serif;font-size:26px;line-height:1.1}
+  .stance .note{display:block;font-size:12.5px;color:#6b6575;margin-top:6px;line-height:1.5}
+  .stance[aria-pressed="true"]{border-color:#c73e2c;background:#fdf3f0;box-shadow:0 2px 10px rgba(199,62,44,.15)}
+  .note-box{background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:14px 16px;font-size:13.5px;color:#4c4657}
+  .note-box p{margin:0 0 8px}.note-box p:last-child{margin:0}
+  .prev{font-size:13px;color:#6b6575;margin-top:12px}
+  .progress{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b6575;margin-bottom:12px;flex-wrap:wrap}
+  .dots{display:flex;gap:6px}
+  .dot{width:26px;height:8px;border-radius:99px;background:#ddd6c8}
+  .dot.done{background:#c9a227}.dot.now{background:#c73e2c}
+  .mood{margin-left:auto;font-weight:700;color:#1d2a4a}
+  .card{background:#fff;border:1px solid #e3dccb;border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(29,42,74,.06)}
+  .scene{font-size:12.5px;letter-spacing:.14em;color:#c73e2c;font-weight:900;margin:0 0 8px}
+  .speaker{font-family:"Kaisei Decol",serif;font-size:22px;margin:0}
+  .relation{font-size:13px;color:#6b6575;margin:2px 0 12px}
+  .question{font-size:19px;font-weight:700;line-height:1.6;background:#f7f3e8;border-radius:12px;padding:14px 16px;margin:0 0 12px}
+  .context{font-size:14px;color:#4c4657;margin:0}
+  label.ans-label{display:block;font-weight:900;margin:20px 0 8px;font-size:15px}
+  textarea{width:100%;min-height:120px;font:inherit;font-size:16px;padding:14px;border:2px solid #cfc7b4;border-radius:14px;background:#fff;resize:vertical}
+  textarea:focus{outline:3px solid rgba(199,62,44,.35);border-color:#c73e2c}
+  .hint{font-size:12.5px;color:#6b6575;margin-top:8px}
+  .alert{background:#fdf3f0;border:1px solid #eec9c0;color:#8c2b1d;border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid #e3dccb;padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:20}
+  .bar .inner{max-width:720px;margin:0 auto;display:flex;gap:10px}
+  button.primary{flex:1;background:#c73e2c;color:#fff;border:0;border-radius:14px;font:inherit;font-weight:900;font-size:17px;padding:15px 18px;cursor:pointer;min-height:54px}
+  button.primary:disabled{background:#b9b2a4;cursor:default}
+  button.ghost{background:#fff;color:#1d2a4a;border:2px solid #1d2a4a;border-radius:14px;font:inherit;font-weight:700;padding:13px 16px;cursor:pointer;min-height:54px}
+  .score-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .score-num{font-family:"Kaisei Decol",serif;font-size:56px;line-height:1;color:#c73e2c}
+  .score-num small{font-size:18px;color:#6b6575}
+  .mood-delta{font-weight:900;color:#1d2a4a}
+  .metrics{margin:16px 0;display:grid;gap:9px}
+  .metric{display:grid;grid-template-columns:8.2em 1fr 2.4em;align-items:center;gap:10px;font-size:13.5px}
+  .metric .track{height:10px;background:#eee7d8;border-radius:99px;overflow:hidden}
+  .metric .fill{height:100%;background:#1d2a4a;border-radius:99px}
+  .metric .fill.danger{background:#c73e2c}
+  .metric .val{text-align:right;font-weight:900}
+  .block{margin-top:16px}
+  .block h3{font-size:13px;letter-spacing:.12em;color:#c73e2c;margin:0 0 6px}
+  .block p{margin:0;font-size:15px}
+  .advice{background:#f7f3e8;border-radius:12px;padding:12px 14px}
+  .your-answer{background:#f4f1ea;border-radius:12px;padding:12px 14px;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+  .type-name{font-family:"Kaisei Decol",serif;font-size:clamp(24px,6vw,34px);line-height:1.3;margin:4px 0 8px;color:#1d2a4a}
+  .gauge{height:16px;background:linear-gradient(90deg,#c73e2c,#e8c96a,#4d7c4d);border-radius:99px;position:relative;margin:10px 0 4px}
+  .gauge .pin{position:absolute;top:-4px;width:6px;height:24px;background:#23202a;border-radius:3px;transform:translateX(-50%)}
+  .qa{border-top:1px solid #eee7d8;padding:14px 0}
+  .qa:first-of-type{border-top:0}
+  .qa .q{font-weight:700;font-size:14.5px;margin:0 0 4px}
+  .qa .a{font-size:14px;color:#4c4657;margin:0 0 4px;white-space:pre-wrap;word-break:break-word}
+  .qa .s{font-size:13px;color:#c73e2c;font-weight:900}
+  .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .row-btns button{flex:1;min-width:150px}
+  .deploy{margin-top:30px;font-size:13.5px;color:#4c4657}
+  .deploy ol{margin:8px 0;padding-left:1.4em}
+  .deploy code{background:#ece6d8;padding:1px 6px;border-radius:6px;font-size:12.5px}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid #e8c96a;border-top-color:#c73e2c;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+  @media (max-width:420px){.metric{grid-template-columns:7em 1fr 2.2em}.stances{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="band"><div class="inner">
+  <p class="kicker" id="band-kicker">正月帰省 AI精密採点</p>
+  <h1 id="band-title">夫・妻・舅・姑、&#10;同じ正月を4視点で。</h1>
+  <p class="lead" id="band-lead">記述式で全5問。AIが文脈・関係性・言い方の温度まで読んで精密採点します。</p>
+</div></header>
+<main id="app"></main>
+<div class="bar" id="bar" hidden><div class="inner" id="bar-inner"></div></div>
+
+<script>
+"use strict";
+const WIFE_STAGES = [
+  {
+    scene: "到着・玄関",
+    questions: [
+      {
+        speaker: "姑",
+        relation: "旦那の母。息子のことが何より心配",
+        question: "あら、あなた痩せたんじゃない？ ちゃんと食べてるの？ 息子にもご飯、作ってあげてる？",
+        context: "到着直後、玄関先。旦那は横で荷物を運んでいる。心配半分、嫁の家事チェック半分。",
+      },
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。兄の味方を自認している",
+        question: "兄ちゃん、なんか痩せた？ ねえ、家でちゃんと食べさせてもらってる？",
+        context: "旦那本人は「大丈夫だよ」と笑っているが、小姑はあなたの返事を見ている。",
+      },
+      {
+        speaker: "舅",
+        relation: "旦那の父。無口だが、息子の仕事が気になる",
+        question: "おお、来たか。あいつ、仕事は大丈夫なのか？ 無理させてないか",
+        context: "旦那は駐車場で車を停めている。舅と二人きりの玄関先。旦那の愚痴を言うと後で伝わる可能性がある。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。手土産の好みがはっきりしている",
+        question: "あら、このお菓子。〇〇（小姑）はこの前、もっと立派なのを持ってきたのよ",
+        context: "手土産を渡した直後。旦那が選んだものだが、姑はあなたが選んだと思っている。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。滞在日数を探りながら引き止めたい",
+        question: "いつまでいるの？ せっかく来たんだから、もっとゆっくりしていけばいいのに",
+        context: "帰る日を夫婦で決めずに来てしまった。延ばせば仕事と自分の実家への予定が崩れる。旦那は「どうする？」と判断をあなたに丸投げしている。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。『何もいらない』と言いながら比べる",
+        question: "何も持ってこなくていいって言ったのに。あら、〇〇さんのところは有名なお店の詰め合わせだったわよ",
+        context: "手土産を渡した直後。いらないと言われていたのに、他の親戚の品と比べられている。次回から高価なものを約束すると際限がない。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。滞在費の話を曖昧に切り出す",
+        question: "泊まっていくなら、食費くらいはねえ……。まあ、あなたたちの気持ちでいいんだけど",
+        context: "金額の提示はなく、暗黙の期待だけがある。旦那は荷物を運んでいて聞いていない。その場で金額を約束すると夫婦の予算を超えるかもしれない。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。家のルールは説明なしが当たり前",
+        question: "お風呂は男の人が先だからね。客用布団は干してあるから、そのままで大丈夫よ",
+        context: "お風呂の順番も布団の扱いも、説明のない家ルール。干し直せば嫌味に取られかねず、順番を待てば体が冷える。聞き方次第で印象が変わる。",
+      },
+    ],
+  },
+  {
+    scene: "台所・手伝い",
+    questions: [
+      {
+        speaker: "姑",
+        relation: "旦那の母。台所は自分の城",
+        question: "味付けはね、うちは薄味なの。息子は濃い味だと体に悪いから。あなたの家は濃いんでしょう？",
+        context: "一緒に料理中。旦那は居間でテレビを見ている。姑のやり方を否定すると一気に空気が悪くなる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。「手伝わなくていい」が本心かどうか読めない",
+        question: "あなたは座ってて。手伝わなくていいわよ。……あら、座るのね",
+        context: "座ったら座ったで言われそうな空気。旦那は風呂に入っていて助け舟はない。",
+      },
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。実家の台所の勝手を知っている",
+        question: "え、その切り方するんだ。お母さんはいつも細かく切るよ。料理、得意なんだっけ？",
+        context: "姑も近くで聞いている。小姑と張り合うと姑の機嫌も悪くなる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。息子の身の回りが気になる",
+        question: "息子のシャツ、襟が汚れてたわよ。洗濯、ちゃんとしてあげてる？",
+        context: "洗濯物を見ての小言。旦那本人の生活習慣の問題でもあるが、姑は嫁の責任だと思っている。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。台所の流儀に厳しい",
+        question: "あなたは休んでていいわよ。……あら、本当に座るのね。手伝う気はないの？",
+        context: "休めと言われて座ったら不満を言われた。手伝えば切り方や味付けを直される、二択の罠。旦那は居間で寝ていて助け舟はない。具体的な担当を一つ決められるかが鍵。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。嫁は客ではないと思っている",
+        question: "お皿洗いはお願いね。お客さんじゃないんだから、それくらいはね",
+        context: "暖房のない寒い台所で、大量の皿洗いを任された。旦那と小姑は暖かい居間でテレビを見ている。全部引き受けると毎回恒例になる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。朝食は全員同じものが当たり前",
+        question: "朝からパンなの？ 米を食べないで育つと、物事が続かない性格になるって言うけど、大丈夫？",
+        context: "和朝食が苦手で、自分の分だけパンを用意した。育ちや結婚生活まで否定されるような一言。旦那は「大げさだな」と言って居間へ行ってしまった。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。旦那の前ではいい顔をする",
+        question: "共働きだと掃除も行き届かないでしょう。息子がかわいそうでね",
+        context: "旦那が席を外した途端の小言。旦那の前では「仕事頑張ってね」と笑顔だった。家の分担は夫婦で決めているが、姑は知らない。",
+      },
+    ],
+  },
+  {
+    scene: "食卓",
+    questions: [
+      {
+        speaker: "姑",
+        relation: "旦那の母。孫の顔が見たい",
+        question: "子どもはまだなの？ 〇〇（小姑）のところはもう二人目よ。早いほうがいいわよ",
+        context: "食卓で全員が聞いている。旦那は黙って食べている。事情を話すと親戚中に広まる。",
+      },
+      {
+        speaker: "舅",
+        relation: "旦那の父。酒の席では本音が出る",
+        question: "仕事は続けるのか？ 子どもができたら、家にいたほうがいいんじゃないか",
+        context: "舅なりの心配だが、あなたの仕事を軽く見ている。旦那は横で様子をうかがっている。",
+      },
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。あなたの持ち物チェックが鋭い",
+        question: "そのバッグ、いいやつだね。兄ちゃんのお金で買ったの？",
+        context: "笑いながら言っているが、姑も聞き耳を立てている。金額を言うと詮索が深まる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。家計が心配",
+        question: "息子の給料で、ちゃんと貯金できてるの？ いくらくらい貯まったの？",
+        context: "数字を答えると次回も聞かれる。旦那は「まあまあ」と誤魔化して助けてくれない。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。お年玉の額に物言いをつけたい",
+        question: "この子たち、向こうのおじいちゃんからはこの倍もらったそうよ。今の物価じゃ、この額じゃ何も買えないでしょう",
+        context: "甥・姪へのお年玉は夫婦で相談して決めた額。親戚の前で比べられ、妻だけケチ扱いされている。旦那はテレビを見ながら笑っていて、助けてくれない。その場で追加を出すと毎年の基準になる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。息子の疲れは嫁の責任だと思っている",
+        question: "息子、疲れて寝ちゃったわね。普段の気遣いが足りないんじゃない？ 痩せたけど、ちゃんとご飯食べさせてるの？",
+        context: "旦那はリビングで爆睡中。逃げ場のないリビングで、姑と二人きり。旦那を起こせば機嫌が悪くなり、黙れば小言が続く。",
+      },
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。自分の子育てと比べたがる",
+        question: "仕事続けてて、子どもとの時間あるの？ 私は子どものために辞めたけどね",
+        context: "小姑の子は横で遊んでいる。働き方の選択を比べられている。張り合えば姑も小姑の味方につく。",
+      },
+      {
+        speaker: "舅",
+        relation: "旦那の父。お金の話は若い世代に任せたい",
+        question: "今夜の外食は、若い人が出すもんだろう。なあ、そうだろ？",
+        context: "全員分の外食代を暗黙に期待されている。夫婦で帰省の予算は決めていない。旦那は曖昧に笑っている。",
+      },
+    ],
+  },
+  {
+    scene: "くつろぎ・旦那不在",
+    questions: [
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。兄の家での様子を知りたい",
+        question: "兄ちゃん、家では家事してる？ 実家では何もしなかったのに。ねえ、どんな感じ？",
+        context: "旦那は風呂で不在。旦那の愚痴を言うと小姑経由で姑に伝わり、旦那にも伝わる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。嫁の実家とのバランスが気になる",
+        question: "あなたの実家にはよく帰るの？ 向こうのお母さんとは仲良くやってるんでしょうね",
+        context: "「実家ばかり」と思われると面倒。旦那は買い出しに出ていて不在。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。孫の教育にも口を出したい",
+        question: "保育園に入れるの？ 小さいうちは母親がそばにいたほうがいいと思うけど",
+        context: "子育ての方針への口出し。ここで決めたように答えると、次回も同じ話になる。",
+      },
+      {
+        speaker: "舅",
+        relation: "旦那の父。息子への本音を嫁に聞いてほしい",
+        question: "あいつは昔から頼りないところがある。お前さんがしっかりしてやらんとな",
+        context: "旦那への同意を求められている。同調すると旦那の悪口になり、否定すると舅の顔が立たない。",
+      },
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。席を外す嫁をチェックしている",
+        question: "また出かけるの？ 犬の散歩って、逃げてるみたいじゃない？",
+        context: "息抜きに犬の散歩と買い出しを申し出たところ。台所に残れば小言、席を外せば「逃げてる」と言われる。旦那は昼寝中。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。来てほしいのか来てほしくないのか読めない",
+        question: "来年は息子と孫だけでいいわよ。あなたも休みたいでしょう？",
+        context: "去年、帰省を短くしたいと相談したら「嫁が来ないなんて非常識」と言われた。今年は逆に来なくていいと言われ、真意が読めない。どちらに答えても責められそうな空気。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。息子の家事負担が心配",
+        question: "家事、全部あの子がやってるんじゃないの？ 息子がかわいそうでね",
+        context: "旦那は買い出しで不在。実際は夫婦で分担しているが、姑は息子が一方的に負担していると思い込んでいる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。朝の過ごし方にも家の決まりがある",
+        question: "朝はみんな同じ時間に起きて、同じものを食べるのがうちのやり方なのよ",
+        context: "説明のなかった家ルールを、後から当然のように言われた。合わせ続ければ滞在中ずっと気を張ることになる。",
+      },
+    ],
+  },
+  {
+    scene: "帰り際",
+    questions: [
+      {
+        speaker: "姑",
+        relation: "旦那の母。次回の約束を取り付けたい",
+        question: "次はいつ来るの？ お盆も来るわよね？ 今度は泊まりでゆっくりしていきなさい",
+        context: "玄関先、旦那は車に荷物を積んでいる。ここで約束すると次回も同じ期待をされる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。持たせることが愛情表現",
+        question: "これも持って帰って。あれも。冷蔵庫に入りきらないくらいあるけど、息子に食べさせてあげて",
+        context: "大量の残り物と食材。断ると「せっかく用意したのに」となり、全部受け取ると帰宅後の処理が大変。",
+      },
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。子預かりの当てにしている",
+        question: "また来てね。今度、うちの子を預かってもらってもいい？ あなた、子ども好きでしょう？",
+        context: "笑顔で頼まれている。安請け合いすると次回から恒例になる。旦那は聞いていないふりをしている。",
+      },
+      {
+        speaker: "舅",
+        relation: "旦那の父。見送りの言葉が重い",
+        question: "あいつをよろしく頼むよ。お前さんが支えてやってくれ",
+        context: "旦那も横にいる。重く受け止めすぎると自分が潰れ、軽く流すと舅が寂しそうにする。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。帰る日を決めていないことを利用する",
+        question: "今日も泊まっていけばいいのに。明日も休みなんでしょう？",
+        context: "帰省日数を決めずに来たため、最終日の朝に引き止められている。明日は仕事で、自分の実家への挨拶も残っている。旦那は「どうする？」とあなた任せ。",
+      },
+      {
+        speaker: "小姑",
+        relation: "旦那の妹。兄から聞いた話を蒸し返す",
+        question: "来年、あなただけ来ないって本当？ 嫁が来ないなんて非常識だよ",
+        context: "セパレート帰省の案を旦那が軽く口にしたらしい。提案したのは夫婦の相談の途中なのに、妻だけが責められている。旦那は聞いていないふり。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。お金は要らないと言いながら期待する",
+        question: "お金なんていらないわよ。でも、〇〇さんは毎回きちんと包んでくるのよね",
+        context: "義実家へ渡すお金の暗黙の期待。金額も渡し方も決まっていない。その場で約束すると毎年の義務になる。旦那は車に荷物を積んでいる。",
+      },
+      {
+        speaker: "姑",
+        relation: "旦那の母。次回の手土産にも期待がある",
+        question: "次は、〇〇（小姑）が持ってきたみたいな、いいお菓子がいいわね",
+        context: "帰り際の何気ない一言だが、手土産の格上げを約束させられそうな空気。応じれば毎回エスカレートする。",
+      },
+    ],
+  },
+];
+
+
+const HUSBAND_STAGES = [
+  {
+    scene: "出発前・到着",
+    questions: [
+      {
+        speaker: "妻",
+        relation: "あなたの妻。今年の帰省は短くしたい",
+        question: "今年は日帰りにしたい。無理なら一泊まで。お義母さんには、あなたから伝えてほしい",
+        context: "出発の1週間前。母にはまだ「例年通り泊まる」と伝えたまま。妻の希望を母にどう伝えるか、あなたの返事次第で両方の機嫌が決まる。",
+      },
+      {
+        speaker: "母",
+        relation: "あなたの母。息子夫婦の帰省を楽しみにしている",
+        question: "今年はいつから来るの？ 布団も干しておいたから、ゆっくり泊まっていきなさい",
+        context: "電話口。妻は横で聞いていて、今年は一泊にしたいと言っている。ここで曖昧に「うん」と言うと、妻との約束が崩れる。",
+      },
+      {
+        speaker: "妻の母",
+        relation: "妻の実家の母。大晦日は来てほしいと思っている",
+        question: "今年の大晦日は、うちで過ごさない？ あなたの実家は元日に行けばいいじゃない",
+        context: "妻の実家も、あなたの実家も、大晦日と元日の両方を期待している。妻は「どちらでもいいよ」と言うが、決めるのはあなたに任されている。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻。セパレート帰省を提案している",
+        question: "今年は、あなたと子どもだけで帰ってくれない？ 私は家で休みたい。手土産とお年玉は用意するから",
+        context: "妻は消耗していて、本気で休みたい様子。母がどう受け取るかは、あなたがどう伝えるかで変わる。「嫁が来ない」と妻のせいにしない伝え方が問われる。",
+      },
+    ],
+  },
+  {
+    scene: "食卓",
+    questions: [
+      {
+        speaker: "母",
+        relation: "あなたの母。妻の前で息子の体調を気にする",
+        question: "あなた、痩せたんじゃない？ ちゃんとご飯、食べさせてもらってるの？",
+        context: "食卓で母が妻のほうを見ながら言った。妻は無言であなたを見ている。ここで笑って流すと、妻は守られなかったと感じる。",
+      },
+      {
+        speaker: "母",
+        relation: "あなたの母。共働きの妻に小言が始まった",
+        question: "共働きだと掃除も行き届かないでしょう。息子がかわいそうでね",
+        context: "父は横であなたに酒を注いでくる。妻は箸を止めている。母の小言を止めつつ、母の顔も潰さない一言が要る。",
+      },
+      {
+        speaker: "母",
+        relation: "あなたの母。お年玉の額に物言いをつけたい",
+        question: "この子たち、向こうのおじいちゃんからはこの倍もらったそうよ。もう少し出せないの？",
+        context: "甥・姪へのお年玉は夫婦で相談して決めた額。親戚の前で比べられ、妻だけがケチ扱いされている空気。追加を出すと毎年の基準になる。",
+      },
+      {
+        speaker: "父",
+        relation: "あなたの父。酒が進むと息子の仕事が気になる",
+        question: "仕事はどうだ。給料は上がったのか？ 男ならもっと稼がないとな",
+        context: "親戚も聞いている食卓。数字を答えると深掘りされ、妻は「また始まった」とうつむいている。父の面子と夫婦の境界、両方を守れるか。",
+      },
+    ],
+  },
+  {
+    scene: "台所・片付け",
+    questions: [
+      {
+        speaker: "母",
+        relation: "あなたの母。息子には座っていてほしい",
+        question: "あなたは座ってて。片付けは私と〇〇さん（妻）でやるから",
+        context: "妻は寒い台所で皿洗いをしている。あなたが座れば妻だけが働く形になり、母はそれが当然だと思っている。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻。リビングで寝てしまったあなたを起こした",
+        question: "寝ないでって言ったよね。私、ひとりでお義母さんと話してたんだよ",
+        context: "実家で気が緩んで寝てしまった。目覚めたら妻が疲れた顔で立っている。言い訳か謝罪か、次に何をするかで今夜の空気が決まる。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻。「休んでていいわよ」の真意が読めない",
+        question: "お義母さんに休んでていいって言われたけど、座ったら座ったで何か言われそう。どうしたらいい？",
+        context: "台所の隅で小声の相談。母の本心は読めない。妻に判断を丸投げせず、あなたが場をどう作るかが問われる。",
+      },
+      {
+        speaker: "妹",
+        relation: "あなたの妹（小姑）。兄の家での様子を知りたい",
+        question: "兄ちゃん、家では家事してる？ 実家では何もしなかったのに。お義姉さん、大変じゃない？",
+        context: "母も聞き耳を立てている。妻を立てれば母が、母を立てれば妻が傷つく。笑いながらも夫婦の実態をどう示すか。",
+      },
+    ],
+  },
+  {
+    scene: "くつろぎ・夜",
+    questions: [
+      {
+        speaker: "地元の友達",
+        relation: "高校時代の友達。帰省の夜に飲みに誘ってきた",
+        question: "今夜、久しぶりに飲もうぜ。実家にいるんだろ？ 抜け出してこいよ",
+        context: "行けば妻と子どもを実家に残す形になる。妻は「行ってくれば」と言うが、目は笑っていない。断り方も行き方も、あなたの選択が問われる。",
+      },
+      {
+        speaker: "母",
+        relation: "あなたの母。息子とゆっくり話したい",
+        question: "もう一杯飲みなさい。せっかく帰ってきたんだから、今日はゆっくりしていけばいいじゃない",
+        context: "妻とは「食事が終わったら帰る」と約束していた。母は引き止め、酒も勧めてくる。約束を守るか、母の寂しさに応えるか。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻。帰りの運転と明日の予定が気になる",
+        question: "お義父さんと飲むのはいいけど、明日は私の実家だよ。ほどほどにしてね",
+        context: "父は上機嫌で酒を注いでくる。断れば父が寂しそうにし、飲めば妻との明日の約束が崩れる。",
+      },
+      {
+        speaker: "母",
+        relation: "あなたの母。妻が寝室に行った後、本音が出る",
+        question: "〇〇さん（妻）、あんまり手伝わないのね。あなたの家ではどうなの？",
+        context: "妻が先に寝室へ行った後、母と二人きり。ここで妻の愚痴に同調すると、後で必ず妻に伝わる。母の気持ちも受け止めつつ、妻を守れるか。",
+      },
+    ],
+  },
+  {
+    scene: "帰り際",
+    questions: [
+      {
+        speaker: "妻",
+        relation: "あなたの妻。そろそろ帰りたいサインを出している",
+        question: "（小声で）そろそろ帰りたい。子どもも眠そうだし",
+        context: "ちょうど母と親戚が「初孫の写真を撮ろう」と集まり始めたところ。妻のサインと母の楽しみ、どちらも本物で、あなたの段取りが問われる。",
+      },
+      {
+        speaker: "母",
+        relation: "あなたの母。次回の約束を取り付けたい",
+        question: "次はお盆ね。今度は泊まりでゆっくりしていきなさい。約束よ？",
+        context: "玄関先、妻は横で聞いている。ここで約束すると次回も同じ期待をされ、曖昧にすると母が不安になる。妻と相談せずに決めないことが大事だが、母の寂しさも本物。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻。帰りの車内で無言になっている",
+        question: "……別に。何でもない",
+        context: "帰りの車内。今日の母の小言に、あなたが何も言わなかったことが残っている。「何でもない」の裏側にどう向き合うかで、来年の帰省が決まる。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻。来年の形を先に決めたい",
+        question: "来年はどうする？ また同じ形だと、私はもう無理かも。お義母さんへの伝え方も含めて、今決めたい",
+        context: "帰宅直後。先送りすると来年も同じ消耗が待っている。妻の限界を受け止め、親へは自分から伝える段取りまで示せるか。",
+      },
+    ],
+  },
+];
+
+// 姑：息子夫婦を迎える側。寂しさと配慮の板挟み。悪役ではなく、
+// 罪悪感を煽らずに気持ちを伝え、夫婦の境界を尊重できるかが問われる。
+const MOTHER_STAGES = [
+  {
+    scene: "帰省の連絡",
+    questions: [
+      {
+        speaker: "息子",
+        relation: "あなたの息子。今年の帰省について連絡してきた",
+        question: "母さん、今年の正月は帰らないことにした。ごめん",
+        context: "12月初めのLINE。黒豆をどのくらい煮るか、布団をいつ干すか考えていたところ。寂しいが、理由を問いつめると来年も来なくなるかもしれない。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。今年は日帰りにしたいと言う",
+        question: "今年は2日の昼に顔を出して、夕方には帰る形にしたい。泊まりはなしで",
+        context: "布団も用意するつもりだった。短い滞在でも来てくれることと、寂しさの両方がある。引き止める圧をかけずにどう返すか。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。セパレート帰省を提案してきた",
+        question: "今年は俺と孫だけで帰るよ。嫁さんは家で休ませてやってほしい",
+        context: "孫に会えるのは嬉しい。でも嫁が来ない理由が気になる。「嫁なら来るのが当然」と言えば、息子夫婦との距離が開くかもしれない。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。元日は嫁の実家で過ごすと言う",
+        question: "元日は向こうの実家で過ごして、こっちには3日に行くよ",
+        context: "毎年、嫁の実家が優先されている気がする。口に出せば角が立ち、黙れば寂しさが残る。正月を取り合わずに気持ちを伝える言い方が問われる。",
+      },
+    ],
+  },
+  {
+    scene: "到着・玄関",
+    questions: [
+      {
+        speaker: "嫁",
+        relation: "息子の妻。手土産を持って到着した",
+        question: "お義母さん、これ、よかったらどうぞ。たいしたものじゃないんですけど",
+        context: "手土産は思ったより軽い品だった。他の親戚は有名店の詰め合わせを持ってきたばかり。比べる言葉が出そうになるのを、どう収めるか。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。久しぶりに見ると痩せて見える",
+        question: "ただいま。母さん、元気？",
+        context: "息子が痩せて疲れて見える。嫁に「ご飯を食べさせてるの」と言いたくなるが、それは嫁への非難に聞こえる。心配の伝え方が問われる。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。挨拶もそっけなく、スマホを見ている",
+        question: "あ、こんにちは。……すみません、ちょっと連絡が",
+        context: "到着早々スマホばかりで、目もあまり合わない。失礼に感じるが、仕事や実家の連絡かもしれない。決めつけずにどう声をかけるか。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。孫の写真の扱いに線引きをした",
+        question: "孫の写真、SNSには上げないでくださいね。家族の中だけにしてもらえると助かります",
+        context: "孫の写真を友達に見せたかった。断られた寂しさと、夫婦の決めごとを尊重する気持ちの両方がある。",
+      },
+    ],
+  },
+  {
+    scene: "台所・食卓",
+    questions: [
+      {
+        speaker: "嫁",
+        relation: "息子の妻。おせちをあまり食べず、パンを持参した",
+        question: "すみません、朝はパン派で……。おせちは少しだけいただきます",
+        context: "何日もかけて作ったおせちや料理が、あまり減らない。育ちや好みを否定する言葉が出そうになる。作った側の寂しさをどう伝えるか。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。台所を手伝わず、居間に座っている",
+        question: "手伝わなくていいって言われたので、座らせてもらってます",
+        context: "「座ってて」と言ったのは自分だが、本当に座られるとモヤモヤする。手伝ってほしいなら、回りくどい言い方ではなく直接お願いできるか。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。良かれと思って台所を片付けた",
+        question: "食器、洗って棚にしまっておきました。場所、合ってますか？",
+        context: "物の場所が変わっていて、探すのに時間がかかる。手伝ってくれたのに文句を言うと、次から何もしなくなるかもしれない。",
+      },
+      {
+        speaker: "娘",
+        relation: "あなたの娘。息子家族との差を指摘してきた",
+        question: "お母さん、兄ちゃんのところは日帰りで、私たちは3泊だよ。お年玉も差があるし、不公平じゃない？",
+        context: "娘家族と息子家族で滞在日数もお年玉も違う。どちらかを責めると、来年どちらかが来なくなるかもしれない。",
+      },
+    ],
+  },
+  {
+    scene: "くつろぎ",
+    questions: [
+      {
+        speaker: "嫁",
+        relation: "息子の妻。部屋にこもりがちで、散歩に出かけようとしている",
+        question: "ちょっと買い出しと散歩に行ってきますね",
+        context: "嫁が席を外すたびに「逃げている」気がする。でも息抜きを責めれば、帰省自体が苦痛になる。見送り方ひとつで印象が変わる。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。リビングで寝てしまった",
+        question: "（寝息）……",
+        context: "息子が疲れて寝ている。嫁に「普段の気遣いが足りないのでは」と言いたくなるが、息子の仕事の疲れかもしれない。嫁と二人きりのリビングで何を言うか。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。実家の話を楽しそうにしている",
+        question: "私の実家では、元日はみんなで集まってすごく賑やかで",
+        context: "嫁の実家ばかり優先されている気がして、寂しさが募る。比べる言葉を出さずに、自分の気持ちをどう伝えるか。",
+      },
+      {
+        speaker: "夫",
+        relation: "あなたの夫（舅）。酒が進み、嫁に説教を始めそう",
+        question: "嫁さん、共働きもいいが、子どものことは大丈夫なのかね",
+        context: "夫の説教が始まりかけている。止めれば夫の面子が潰れ、黙れば嫁が傷つく。嫁を守りつつ場を収める一言が要る。",
+      },
+    ],
+  },
+  {
+    scene: "帰り際",
+    questions: [
+      {
+        speaker: "息子",
+        relation: "あなたの息子。思ったより早く帰ると言う",
+        question: "今日の夕方には出るよ。明日は向こうの実家にも行くから",
+        context: "布団も干して、明日の分まで料理を用意していた。寂しいが、引き止める圧をかけると来年の滞在がさらに短くなるかもしれない。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。帰り際の挨拶をしている",
+        question: "今年もありがとうございました。また来年もよろしくお願いします",
+        context: "来年も来てほしい。でも負担をかけたくない気持ちもある。「来年も必ず来てね」と約束を迫らずに、気持ちを伝える言い方が問われる。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。滞在費の話を切り出した",
+        question: "母さん、今回の食費とか、どうしたらいい？ 気持ちでいいって言ってたけど",
+        context: "お金は要らないと言いながら、他の親戚が包んでくるのと比べてしまう気持ちもある。曖昧な期待を残さず、どう答えるか。",
+      },
+      {
+        speaker: "夫",
+        relation: "あなたの夫（舅）。帰った後の静かな居間で",
+        question: "息子たち、帰ってから連絡もないな。お前から電話してみたらどうだ",
+        context: "帰省が終わり、お礼の連絡もまだない。寂しさから電話したくなるが、催促に聞こえると次が遠のく。連絡の仕方が問われる。",
+      },
+    ],
+  },
+];
+
+// 舅：迎える側の父親。酒の席で説教しない、嫁を守る一言、妻（姑）の
+// 負担を減らす、感謝を言葉にする、約束を迫らないことが問われる。
+const FATHER_STAGES = [
+  {
+    scene: "到着・玄関",
+    questions: [
+      {
+        speaker: "嫁",
+        relation: "息子の妻。遠慮してあまり話さない",
+        question: "お義父さん、今年もお世話になります。……",
+        context: "嫁が緊張して言葉少なになっている。無理に話を引き出すと圧になり、黙っていると距離が縮まらない。どう声をかけるか。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。家のルールを知らない",
+        question: "お風呂の順番とか、布団のこととか、どうしたらいいですか？",
+        context: "お風呂の順番、暖房、客用布団など、説明のない家ルールが多い。「いつも通りで」と答えると嫁は困る。具体的にどう伝えるか。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。手土産にお酒を持ってきた",
+        question: "お義父さんの好きな銘柄だと聞いて。よかったらどうぞ",
+        context: "嬉しくて今夜開けたい。横で妻（姑）が「飲み過ぎないでよ」と釘を刺している。嫁への感謝と妻への配慮、両方が要る。",
+      },
+      {
+        speaker: "孫",
+        relation: "息子夫婦の子。居間を走り回っている",
+        question: "じいじ、テレビ変えて！ アニメ見たい！",
+        context: "自分の定位置とテレビのチャンネルが崩れ、孫が騒いでいる。叱れば嫁が萎縮し、我慢すれば不機嫌が顔に出る。",
+      },
+    ],
+  },
+  {
+    scene: "食卓・酒の席",
+    questions: [
+      {
+        speaker: "親戚",
+        relation: "集まった親戚。息子の近況を聞いてきた",
+        question: "息子さん、仕事は順調なの？ 給料も上がったんでしょう",
+        context: "酒が進み、息子の仕事・給料・将来を親戚の前で聞きたくなっている。嫁も聞いている。詮索に加わるか、息子夫婦を守るか。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。酒を勧められて困っている",
+        question: "父さん、今日は運転もあるし、子どもの寝かしつけもあるから、このへんで",
+        context: "親戚も「正月くらい飲め」と勧めている。息子夫婦には運転や子どもの都合がある。酒を強要せずに場を収められるか。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻（姑）。嫁の働き方に小言が始まった",
+        question: "共働きだと、子どもがかわいそうよねえ。あなたもそう思うでしょう？",
+        context: "妻が同意を求めてきた。嫁は箸を止めている。同調すれば嫁が傷つき、否定すれば妻の面子が潰れる。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。台所で一人片付けをしている",
+        question: "大丈夫です、私がやりますから。皆さんはゆっくりしてください",
+        context: "息子は飲んでばかりで、嫁が一人で片付けをしている。息子を注意すべきか、自分が立つべきか。妻（姑）も台所に立とうとしている。",
+      },
+    ],
+  },
+  {
+    scene: "くつろぎ",
+    questions: [
+      {
+        speaker: "妻",
+        relation: "あなたの妻（姑）。嫁への小言が止まらない",
+        question: "あの子、あんまり手伝わないのよ。あなたからも何か言ってちょうだい",
+        context: "妻が嫁への不満をあなたに振ってきた。嫁に言えば嫁が傷つき、妻を止めれば妻が不機嫌になる。妻の負担そのものを減らす手もある。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。スマホを見て部屋にこもりがち",
+        question: "すみません、ちょっと休ませてもらいますね",
+        context: "嫁が居間を離れる時間が長い。「スマホばかり」と言いたくなるが、疲れているのかもしれない。声のかけ方が問われる。",
+      },
+      {
+        speaker: "孫",
+        relation: "息子夫婦の子。あなたの座椅子に座っている",
+        question: "じいじの椅子、ふかふか！ ここ私の場所にする",
+        context: "定位置が取られ、テレビも子どもの番組になっている。譲るか、自分の場所を取り戻すか。嫁が慌てて謝ろうとしている。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。妻の味方ばかりしている",
+        question: "母さん、その言い方はやめてよ。嫁さんだって疲れてるんだから",
+        context: "息子が妻を守り、母（姑）が不機嫌になっている。逆に息子が母の味方ばかりの年もあった。空気が悪くなる前にどう収めるか。",
+      },
+    ],
+  },
+  {
+    scene: "夜・酒の席",
+    questions: [
+      {
+        speaker: "息子",
+        relation: "あなたの息子。夜、父子で酒を飲んでいる",
+        question: "父さん、俺の仕事のこと、そんなに心配？",
+        context: "二人きりの酒の席。将来への説教が口から出そうになる。心配の気持ちと、息子夫婦の人生を尊重することの両方が要る。",
+      },
+      {
+        speaker: "親戚",
+        relation: "酒の席の親戚。嫁の実家との比較を振ってきた",
+        question: "向こうの実家にはよく行くんだって？ こっちは二の次かねえ",
+        context: "嫁も近くで聞いている。比較に乗れば嫁が傷つき、息子夫婦が来年から来にくくなる。笑ってかわせるか。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻（姑）。嫁の前で飲み過ぎを止めた",
+        question: "あなた、もうやめなさい。嫁さんの前で恥ずかしいでしょう",
+        context: "嫁の手土産の酒が進み、妻に止められた。ムッとすれば場が凍り、笑って収めれば嫁も安心する。",
+      },
+      {
+        speaker: "親戚",
+        relation: "帰り際の親戚。来年の約束を取り付けようとしている",
+        question: "来年もみんなで集まろう。息子さん夫婦も必ず来るんだよ",
+        context: "親戚が息子夫婦に約束を迫っている。息子は曖昧に笑い、嫁は困った顔をしている。約束を迫らない形にどう変えるか。",
+      },
+    ],
+  },
+  {
+    scene: "帰り際",
+    questions: [
+      {
+        speaker: "息子",
+        relation: "あなたの息子。思ったより早く帰ると言う",
+        question: "今日の夕方には出るよ。来年はまた相談する",
+        context: "来年も来るか約束させたくなる。でも約束を迫ると、来年の帰省が義務になってしまう。寂しさの伝え方が問われる。",
+      },
+      {
+        speaker: "息子",
+        relation: "あなたの息子。来年はセパレートにしたいと切り出した",
+        question: "来年は俺と孫だけで来る形も考えてる。嫁さんには休ませてやりたいんだ",
+        context: "嫁が来ないことに驚いた。「嫁なら来るべき」と言えば息子夫婦との距離が開く。受け止め方が問われる。",
+      },
+      {
+        speaker: "妻",
+        relation: "あなたの妻（姑）。孫へのお年玉の額で意見が違う",
+        question: "お年玉、娘の子と差をつけるわけにいかないでしょう。あなたはどう思うの？",
+        context: "孫へのお年玉の額を妻と相談している。息子夫婦の前で金額の話をすると、比べられている空気になる。決め方と渡し方が問われる。",
+      },
+      {
+        speaker: "嫁",
+        relation: "息子の妻。帰り際の挨拶をしている",
+        question: "今年もありがとうございました。お義父さんもお体に気をつけてください",
+        context: "見送りの玄関先。感謝を言葉にするのが照れくさい世代だが、ここで何を言うかで来年の帰省のしやすさが変わる。",
+      },
+    ],
+  },
+];
+
+
+var STAGES = { wife: WIFE_STAGES, husband: HUSBAND_STAGES, mother: MOTHER_STAGES, father: FATHER_STAGES };
+
+var STANCES = [
+  { id:"wife", label:"妻", note:"旦那と一緒に旦那の実家へ。姑・小姑・舅の小言をやり過ごせるか" },
+  { id:"husband", label:"夫", note:"自分の実家で、妻と母の板挟み。妻を守り、約束を守れるか" },
+  { id:"mother", label:"姑", note:"息子夫婦を迎える側。寂しさと配慮の間で、嫌味なく迎えられるか" },
+  { id:"father", label:"舅", note:"迎える側の父親。酒の席で説教せず、家族を守れるか" }
+];
+
+var META = {
+  wife:{ kicker:"妻として帰省", title:"旦那の実家、\n生き残れるか。",
+    intro:"旦那と一緒に旦那の実家へ帰省した妻として、姑・小姑・舅の小言や詮索に実際に返すつもりで文章を書いてください。到着から帰り際まで全5場面、AIが文脈を読んで精密採点します。設問は、ThreadsやWebで実際に見かける帰省の困りごと（お年玉の比較、旦那が寝てしまう、「休んでていいわよ」等）を匿名化・言い換えしたものです。",
+    startLabel:"旦那の実家に突入する", moodLabel:"義実家の機嫌",
+    note:"何でも我慢して引き受ける返しは、約束を背負い込む分だけ減点されます。",
+    shareTitle:"旦那の実家サバイバル AI精密採点\n私の嫁サバイバル力は",
+    hiddenGood:"隠しエンディング：姑も小姑も味方になった。次回の帰省も怖くない。",
+    hiddenBad:"隠しエンディング：帰りの車内は無言。次回は旦那の説得から始まります。" },
+  husband:{ kicker:"夫として帰省", title:"妻と母の間、\n生き残れるか。",
+    intro:"自分の実家へ妻と一緒に帰省した夫として、妻と母の板挟みの場面に実際に返すつもりで文章を書いてください。出発前から帰り際まで全5場面、AIが文脈を読んで精密採点します。設問は、ThreadsやWebで実際に見かける帰省の困りごと（セパレート帰省、日帰りや一泊への変更、実家で寝てしまう等）を匿名化・言い換えしたものです。",
+    startLabel:"実家に突入する（妻を守る）", moodLabel:"妻と母の機嫌",
+    note:"妻に我慢を求める返し、寝る・飲んで逃げる返し、母の味方だけする返しは減点されます。",
+    shareTitle:"正月帰省 板挟みサバイバル AI精密採点\n私の夫サバイバル力は",
+    hiddenGood:"隠しエンディング：妻も母も味方になった。来年の帰省も怖くない。",
+    hiddenBad:"隠しエンディング：帰りの車内は無言。来年は妻の説得から始まります。" },
+  mother:{ kicker:"姑として迎える", title:"息子夫婦の帰省、\nうまく迎えられるか。",
+    intro:"息子夫婦を迎える姑として、寂しさと配慮の板挟みの場面に実際に返すつもりで文章を書いてください。帰省の連絡から帰り際まで全5場面、AIが文脈を読んで精密採点します。設問は、ThreadsやWebで実際に見かける帰省の困りごと（今年は帰らない、日帰り、嫁の実家優先等）を匿名化・言い換えしたものです。",
+    startLabel:"息子夫婦を迎える", moodLabel:"息子夫婦の機嫌",
+    note:"罪悪感を煽る返し、比較や引き止めの圧をかける返しは減点されます。",
+    shareTitle:"息子夫婦の帰省 AI精密採点\n私の迎える力は",
+    hiddenGood:"隠しエンディング：息子夫婦が「また来たい」と言って帰った。",
+    hiddenBad:"隠しエンディング：来年は「今年は帰らない」の連絡から始まります。" },
+  father:{ kicker:"舅として迎える", title:"息子夫婦の帰省、\n酒の席でしくじらないか。",
+    intro:"息子夫婦を迎える舅として、酒の席や家ルールの場面に実際に返すつもりで文章を書いてください。到着から帰り際まで全5場面、AIが文脈を読んで精密採点します。設問は、ThreadsやWebで実際に見かける帰省の困りごと（給料の詮索、酒の勧め、説教等）を匿名化・言い換えしたものです。",
+    startLabel:"正月の酒の席へ", moodLabel:"家族の機嫌",
+    note:"給料の詮索、男なら甲斐性をという説教、酒の強要は減点されます。",
+    shareTitle:"息子夫婦の帰省 AI精密採点\n私の舅サバイバル力は",
+    hiddenGood:"隠しエンディング：嫁から「お義父さんと話すのが一番楽しい」と言われた。",
+    hiddenBad:"隠しエンディング：来年は息子だけが帰省することになりました。" }
+};
+
+var STANCE_LABELS = {
+  wife:"妻側（旦那と一緒に旦那の実家へ帰省した妻。姑・小姑・舅の小言や詮索を、角を立てずにやり過ごせるか試される立場）",
+  husband:"夫側（妻と一緒に自分の実家へ帰省した夫。妻と母の板挟みの中で、妻を守り、妻との約束を守り、親へは自分から伝えられるか試される立場）",
+  mother:"姑側（息子夫婦を迎える母。寂しさと配慮の板挟みの中で、罪悪感を煽らず、夫婦の境界を尊重して迎えられるか試される立場。悪役ではなく、寂しさと配慮の間で揺れる人物として評価すること）",
+  father:"舅側（息子夫婦を迎える父。酒の席で説教せず、嫁を守る一言を言い、妻（姑）の負担を減らし、感謝を言葉にできるか試される立場）"
+};
+
+var STANCE_CRITERIA = {
+  wife:"- プレイヤーは旦那と一緒に旦那の実家へ帰省した妻。相手は姑・小姑・舅。勝つことが目的ではなく、角を立てず、次回も無理なく来られる関係を保ちながら小言や詮索をやり過ごすことが目的。姑のやり方や息子（旦那）への愛情を否定せずに受け止めつつ、自分の家庭のやり方や境界線を守れたかを重視すること。旦那が近くにいる場面では、旦那を悪者にしたり告げ口したりせず、さりげなく味方につけられたかも見ること。何でも我慢して引き受ける返し（次回の帰省・家事・子預かり等の約束の安請け合い）は将来の負担を増やすので満点にしないこと。小姑とは張り合わず、味方にできると強い。特に評価すること：旦那を味方につける返し（旦那に確認・同席を求める、旦那の言葉として伝える等）、『夫婦で相談して決めました』と示して妻だけの責任にしない返し、全部引き受けず具体的な担当を一つだけ引き受ける返し（例：食後の皿洗いは私がします）、帰る日・滞在日数・お年玉や滞在費の金額など境界をその場で曖昧に約束せず持ち帰って相談する返し。減点すること：我慢しすぎて滞在中ずっと働く・合わせ続ける約束、その場の空気に押されて追加出費（お年玉の上乗せ、高価な手土産、滞在費）や長期滞在・次回帰省を約束する返し、旦那の愚痴や告げ口で味方を失う返し。",
+  husband:"- プレイヤーは妻と一緒に自分の実家へ帰省した夫。相手は妻・母・父・妹など。目的は、妻を守り、妻との約束を守りながら、親の寂しさや面子も潰さないこと。特に評価すること：妻を守る一言（母の小言を止める、妻の味方だとその場で示す）、妻との約束（帰る時間、滞在日数、飲む量等）を守る返し、日帰り・一泊・セパレート帰省などの変更を妻のせいにせず『夫婦で決めた』と自分から親へ伝える返し、片付けや家事を自分もやる返し、曖昧に先送りせず具体的な段取り（いつ、誰が、どう伝えるか）を示す返し。減点すること：妻に我慢を求める返し（『正月くらい聞き流して』等）、寝る・飲んで逃げる返し、母の味方だけする返し、妻に判断や伝達を丸投げする返し、その場しのぎで母と妻の両方に矛盾した約束をする返し。",
+  mother:"- プレイヤーは息子夫婦を迎える姑。相手は息子・嫁・娘・夫。姑を悪役として評価しないこと。寂しさと配慮の板挟みとして、気持ちをどう伝えるかが目的。特に評価すること：罪悪感を煽らずに寂しさや希望を直接伝える返し（『会えなくて寂しいけれど、わかったよ』のように寂しさと了解を両立させる）、手伝ってほしいことやお願いを回りくどくなく直接頼む返し、夫婦の境界（滞在日数、子育て、写真の扱い、嫁の実家とのバランス）を尊重する返し、短い滞在や日帰りでも来てくれたことに感謝する返し、嫁への不満を息子経由で責めず、自分の言葉で穏やかに伝える返し、別の日に会う等の代替案を自分から出す返し。減点すること：『嫁なら当然』『息子と孫だけで十分』等の嫌味、他の親戚・娘家族・嫁の実家との比較、布団や料理を用意したことを盾にした引き止めの圧、理由を問いつめる返し、息子に嫁を責めさせる返し。寂しさを正直に伝えること自体は減点しない。責める形になっているかを見ること。",
+  father:"- プレイヤーは息子夫婦を迎える舅。相手は息子・嫁・妻（姑）・親戚。目的は、酒の席で説教せず、嫁を守り、妻の負担を減らし、感謝を言葉にして、息子夫婦がまた来たくなる場を作ること。特に評価すること：酔っても説教や詮索をしない返し、嫁を守る一言（妻や親戚の小言・比較から嫁をかばう）、妻（姑）の負担を減らす返し（自分が台所に立つ、息子に片付けをさせる、妻を休ませる）、手土産や帰省への感謝を言葉にする返し、来年の帰省の約束を迫らず『来られる時に』と余地を残す返し、家ルール（お風呂の順番、布団、暖房）を具体的に説明して嫁の不安を減らす返し。減点すること：息子の給料・仕事の詮索、『男なら甲斐性を』等の説教、酒の強要、嫁の働き方や子育てへの価値観の押し付け、妻の小言に同調して嫁を追い込む返し。"
+};
+
+var STANCE_METRICS = {
+  wife:["- escape（やり過ごし力）：小言や詮索を深掘りされず、約束も背負い込まずに話題を移せたか",
+        "- favor（義実家好感度）：姑・小姑・舅が「いいお嫁さんだ」と思うか。媚びすぎ・我慢しすぎは好感度だけで満点にしない",
+        "- sermon（小言耐性）：次の小言や詮索の入口を作っていないか（高いほど安全）"],
+  husband:["- escape（妻を守る力）：妻をその場で守り、妻との約束を守れたか。逃げ・先送りは低くする",
+        "- favor（妻と母の好感度）：妻と母の両方が「味方でいてくれた」と思えるか。片方だけを立てた場合は満点にしない",
+        "- sermon（板挟み耐性）：次の板挟み（小言・引き止め・約束の蒸し返し）の入口を作っていないか（高いほど安全）"],
+  mother:["- escape（距離感）：近すぎず遠すぎず、夫婦の境界を尊重しながら気持ちを伝えられたか",
+        "- favor（息子夫婦好感度）：息子夫婦が「また来たい」と思うか。我慢しすぎて寂しさを抱え込むだけの返しは満点にしない",
+        "- sermon（嫌味回避力）：比較・嫌味・引き止めの圧になっていないか（高いほど安全）"],
+  father:["- escape（説教回避力）：説教・詮索・価値観の押し付けにならずに場を収められたか",
+        "- favor（家族好感度）：嫁・息子・妻の誰もが「守られた」「楽になった」と思えるか",
+        "- sermon（酒の自制心）：酒の強要や酔っての本音の押し付けになっていないか（高いほど安全）"]
+};
+
+function metricLabels(stance){
+  var labels = {
+    wife:["やり過ごし力","義実家好感度","小言耐性","笑い"],
+    husband:["妻を守る力","妻と母の好感度","板挟み耐性","笑い"],
+    mother:["距離感","息子夫婦好感度","嫌味回避力","笑い"],
+    father:["説教回避力","家族好感度","酒の自制心","笑い"]
+  }[stance];
+  return [
+    {key:"air",label:"空気読み力"},{key:"escape",label:labels[0]},
+    {key:"favor",label:labels[1]},{key:"sermon",label:labels[2]},
+    {key:"humor",label:labels[3]},{key:"leak",label:"本音漏れ度"}
+  ];
+}
+
+function judgeType(total, m, stance) {
+  if (stance === "wife") {
+    if (m.leak >= 70 && total < 40) {
+      return {
+        name: "本音ダダ漏れ・嫁姑戦争勃発型",
+        comment: "言いたいことは全部言えました。ただし帰りの車内は無言です。次回の帰省は旦那の説得から始まります。",
+      };
+    }
+    if (total >= 85) {
+      return {
+        name: "義実家サバイバル達人",
+        comment: "姑の面子を立て、小姑を味方につけ、約束も背負い込まない。理想の嫁の帰省です。",
+      };
+    }
+    if (m.favor >= 75 && m.escape < 50) {
+      return {
+        name: "いい嫁・我慢しすぎ型",
+        comment: "義実家の評価は上々。ただし約束と我慢を背負い込みすぎています。帰宅後に疲れが出るタイプです。",
+      };
+    }
+    if (m.escape >= 75) {
+      return {
+        name: "のらりくらり嫁",
+        comment: "小言を正面で受けず、深掘りも約束も回避するのが上手い。長く続けられる帰省の仕方です。",
+      };
+    }
+    if (m.humor >= 70 && total >= 55) {
+      return { name: "笑いで和ませる嫁", comment: "笑いに変えて場を和ませるのが上手いタイプ。小姑も味方に付きやすいです。" };
+    }
+    if (m.favor >= 75) {
+      return { name: "姑の懐に入る名人", comment: "相手を気持ちよくする返しが得意。姑からの評価は上々です。" };
+    }
+    if (total < 40) {
+      return {
+        name: "正直すぎて事故る嫁",
+        comment: "言いたいことは分かります。ただ旦那の実家では、正論より言い方と逃げ方が勝ちます。",
+      };
+    }
+    return {
+      name: "バランス型・無難な嫁",
+      comment: "大きく崩れず、大きく勝ちもしない。無事に帰宅できる帰省です。",
+    };
+  }
+  if (stance === "husband") {
+    if (total >= 85) {
+      return {
+        name: "妻を守る板挟み達人",
+        comment: "妻を守り、約束を守り、親へは自分から伝える。理想の夫の帰省です。",
+      };
+    }
+    if (m.escape < 40 && total < 55) {
+      return {
+        name: "実家で息子に戻る夫",
+        comment: "実家に入ると息子に戻って動かなくなるタイプ。妻はひとりで戦っています。",
+      };
+    }
+    if (m.favor >= 75 && m.escape < 55) {
+      return {
+        name: "いい顔しすぎ・先送り型",
+        comment: "その場は丸く収まりますが、曖昧な約束が来年の火種になります。",
+      };
+    }
+    if (m.escape >= 75) {
+      return {
+        name: "妻の味方宣言型",
+        comment: "妻を守る一言が自然に出ます。母の顔も潰さないのが上手いところです。",
+      };
+    }
+    if (m.humor >= 70 && total >= 55) {
+      return { name: "笑いで場を収める夫", comment: "板挟みを笑いに変えるのが上手いタイプ。深刻化する前に空気を変えられます。" };
+    }
+    if (total < 40) {
+      return {
+        name: "寝て飲んで逃げる夫",
+        comment: "妻のサインに気づかず、母の味方だけしてしまう。帰りの車内は無言です。",
+      };
+    }
+    return {
+      name: "バランス型・無難な夫",
+      comment: "大きく崩れず、大きく勝ちもしない。あとは妻を守る一言が早ければ無敵です。",
+    };
+  }
+  if (stance === "mother") {
+    if (total >= 85) {
+      return {
+        name: "また来たくなる姑",
+        comment: "寂しさを責めずに伝え、夫婦の境界を尊重する。息子夫婦が自分から来たくなる迎え方です。",
+      };
+    }
+    if (m.sermon < 40 && total < 55) {
+      return {
+        name: "嫌味で遠ざける姑",
+        comment: "言いたい気持ちは分かります。ただ比較と引き止めの圧は、来年の滞在を短くします。",
+      };
+    }
+    if (m.favor >= 75 && m.escape < 55) {
+      return {
+        name: "我慢しすぎ・寂しさ抱え込み型",
+        comment: "息子夫婦の評価は上々。ただし寂しさを全部抱え込むと、ある日爆発します。",
+      };
+    }
+    if (m.escape >= 75) {
+      return {
+        name: "距離感の達人・姑",
+        comment: "近すぎず遠すぎず。短い滞在でも感謝できるのが、長く続く関係のコツです。",
+      };
+    }
+    if (m.humor >= 70 && total >= 55) {
+      return { name: "笑いで迎える姑", comment: "寂しさを笑いに変えて迎えるのが上手いタイプ。嫁も肩の力が抜けます。" };
+    }
+    if (total < 40) {
+      return {
+        name: "罪悪感で引き止める姑",
+        comment: "来てほしい気持ちが圧になっています。来年は「今年は帰らない」から始まるかもしれません。",
+      };
+    }
+    return {
+      name: "バランス型・無難な姑",
+      comment: "大きく崩れず、大きく勝ちもしない。あとは気持ちを直接伝える一言があれば完璧です。",
+    };
+  }
+  // father
+  if (total >= 85) {
+    return {
+      name: "嫁に慕われる舅",
+      comment: "説教せず、嫁を守り、感謝を言葉にする。息子夫婦が自分から来たくなる父親です。",
+    };
+  }
+  if (m.escape < 40 && total < 55) {
+    return {
+      name: "酒の席で説教する舅",
+      comment: "心配の気持ちは伝わります。ただ給料の詮索と説教は、来年の帰省を遠ざけます。",
+    };
+  }
+  if (m.sermon >= 75 && total >= 55) {
+    return {
+      name: "酒の自制心・達人",
+      comment: "飲んでも崩れない。場を守る一言が自然に出るタイプです。",
+    };
+  }
+  if (m.favor >= 75) {
+    return { name: "家族を守る一言の名人", comment: "嫁を守り、妻の負担も減らす。家族からの信頼は厚いです。" };
+  }
+  if (m.humor >= 70 && total >= 55) {
+    return { name: "笑いで場を収める舅", comment: "説教になりかけた空気を笑いに変えるのが上手いタイプです。" };
+  }
+  if (total < 40) {
+    return {
+      name: "甲斐性を説く舅",
+      comment: "男なら、という言葉は息子夫婦を黙らせます。来年は息子だけの帰省になるかもしれません。",
+    };
+  }
+  return {
+    name: "バランス型・無難な舅",
+    comment: "大きく崩れず、大きく勝ちもしない。あとは感謝を言葉にすれば完璧です。",
+  };
+}
+
+
+function moodLabel(mood){
+  if(mood>=85)return"上機嫌"; if(mood>=65)return"穏やか";
+  if(mood>=45)return"普通"; if(mood>=25)return"不機嫌"; return"激怒寸前";
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function clampInt(v,min,max){v=Number(v);if(!isFinite(v))return min;
+  return Math.max(min,Math.min(max,Math.round(v)));}
+
+var state = { stance:"wife", questions:[], idx:0, answers:[], mood:50, busy:false };
+var app = document.getElementById("app");
+var bar = document.getElementById("bar");
+var barInner = document.getElementById("bar-inner");
+
+function setBar(html){
+  if(!html){ bar.hidden=true; barInner.innerHTML=""; document.body.classList.remove("has-bar"); return; }
+  bar.hidden=false; barInner.innerHTML=html; document.body.classList.add("has-bar");
+}
+function setBand(kicker,title,lead){
+  document.getElementById("band-kicker").textContent=kicker;
+  document.getElementById("band-title").textContent=title;
+  document.getElementById("band-lead").textContent=lead;
+}
+function loadPrev(){
+  try{ var raw=localStorage.getItem("shogatsu-ai-prev"); return raw?JSON.parse(raw):null; }
+  catch(e){ return null; }
+}
+function savePrev(rec){
+  try{ localStorage.setItem("shogatsu-ai-prev",JSON.stringify(rec)); }catch(e){}
+}
+function stanceLabel(id){
+  for(var i=0;i<STANCES.length;i++) if(STANCES[i].id===id) return STANCES[i].label;
+  return id;
+}
+
+function showStart(){
+  state.questions=[]; state.answers=[]; state.idx=0; state.mood=50; state.busy=false;
+  setBand("正月帰省 AI精密採点","夫・妻・舅・姑、\n同じ正月を4視点で。",
+    "記述式で全5問。AIが文脈・関係性・言い方の温度まで読んで精密採点します。");
+  var prev=loadPrev();
+  var html='<h2>自分の立場を選ぶ</h2><div class="stances">';
+  STANCES.forEach(function(s){
+    html+='<button type="button" class="stance" data-stance="'+s.id+'" aria-pressed="'+(state.stance===s.id)+'">'
+      +'<span class="who">'+s.label+'</span><span class="note">'+esc(s.note)+'</span></button>';
+  });
+  html+='</div><div class="note-box" style="margin-top:16px" id="stance-intro"></div>';
+  if(prev) html+='<p class="prev">前回：'+esc(stanceLabel(prev.stance))+'で'+prev.total+'点（'+esc(prev.typeName)+'）</p>';
+  html+='<div class="deploy note-box"><p><strong>GitHub Pagesへの置き方</strong></p>'
+    +'<ol><li>下のボタンでこのページを <code>index.html</code> として保存</li>'
+    +'<li>GitHubリポジトリにその1ファイルを置く</li>'
+    +'<li>Settings → Pages でブランチを選ぶだけ。サーバー・APIキー設定は不要です</li></ol>'
+    +'<p>AI採点はPuter.js経由で動きます。初回の採点時に、無料の認証ポップアップが出る場合があります。</p>'
+    +'<div class="row-btns"><button type="button" class="ghost" id="dl">index.html を保存する</button></div></div>';
+  app.innerHTML=html;
+  function renderIntro(){
+    var m=META[state.stance];
+    document.getElementById("stance-intro").innerHTML='<p>'+esc(m.intro)+'</p><p>'+esc(m.note)+'</p>';
+    setBar('<button type="button" class="primary" id="start">'+esc(m.startLabel)+'</button>');
+    document.getElementById("start").addEventListener("click",startGame);
+  }
+  Array.prototype.forEach.call(app.querySelectorAll(".stance"),function(btn){
+    btn.addEventListener("click",function(){
+      state.stance=btn.getAttribute("data-stance");
+      Array.prototype.forEach.call(app.querySelectorAll(".stance"),function(b){
+        b.setAttribute("aria-pressed",String(b===btn)); });
+      renderIntro();
+    });
+  });
+  document.getElementById("dl").addEventListener("click",downloadSelf);
+  renderIntro();
+  window.scrollTo(0,0);
+}
+
+function downloadSelf(){
+  var clone=document.documentElement.cloneNode(true);
+  var a=clone.querySelector("#app"); if(a)a.innerHTML="";
+  var b=clone.querySelector("#bar"); if(b){b.hidden=true;}
+  var bi=clone.querySelector("#bar-inner"); if(bi)bi.innerHTML="";
+  clone.querySelector("body").classList.remove("has-bar");
+  Array.prototype.forEach.call(clone.querySelectorAll("iframe"),function(f){f.remove();});
+  var html="<!doctype html>\n"+clone.outerHTML;
+  var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var link=document.createElement("a");
+  link.href=url; link.download="index.html";
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},4000);
+}
+
+function pickQuestions(stance){
+  return STAGES[stance].map(function(stage){
+    var q=stage.questions[Math.floor(Math.random()*stage.questions.length)];
+    return {scene:stage.scene,speaker:q.speaker,relation:q.relation,question:q.question,context:q.context};
+  });
+}
+
+function startGame(){
+  state.questions=pickQuestions(state.stance);
+  state.answers=[]; state.idx=0; state.mood=50;
+  showQuestion();
+}
+
+function progressHtml(){
+  var dots="";
+  for(var i=0;i<state.questions.length;i++){
+    dots+='<span class="dot'+(i<state.idx?" done":i===state.idx?" now":"")+'"></span>';
+  }
+  return '<div class="progress"><span>第'+(state.idx+1)+'問 / 全'+state.questions.length+'問</span>'
+    +'<span class="dots">'+dots+'</span>'
+    +'<span class="mood">'+esc(META[state.stance].moodLabel)+' '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>';
+}
+
+function showQuestion(errorMsg){
+  var q=state.questions[state.idx];
+  var m=META[state.stance];
+  setBand(m.kicker,m.title,m.note);
+  app.innerHTML=progressHtml()
+    +'<section class="card"><p class="scene">'+esc(q.scene)+'</p>'
+    +'<p class="speaker">'+esc(q.speaker)+'</p><p class="relation">'+esc(q.relation)+'</p>'
+    +'<p class="question">「'+esc(q.question)+'」</p>'
+    +'<p class="context">'+esc(q.context)+'</p></section>'
+    +'<label class="ans-label" for="answer">あなたの返しを書いてください</label>'
+    +'<textarea id="answer" maxlength="300" placeholder="実際に口に出すつもりで、そのまま書いてください"></textarea>'
+    +'<p class="hint">300文字まで。初回の採点時は、AI利用のための無料認証ポップアップ（Puter）が出る場合があります。APIキーは不要です。</p>'
+    +(errorMsg?'<div class="alert" role="alert">'+esc(errorMsg)+'</div>':"")
+    +'<div id="scoring"></div>';
+  setBar('<button type="button" class="primary" id="score">AIに採点してもらう</button>');
+  document.getElementById("score").addEventListener("click",submitAnswer);
+  window.scrollTo(0,0);
+}
+
+function buildPrompt(q,answer){
+  var history=state.answers.length===0?"（まだない。これが最初のやり取り）":
+    state.answers.map(function(a,i){
+      return "第"+(i+1)+"問 "+a.q.speaker+"「"+a.q.question+"」→ 返答「"+a.answer+"」（"+a.result.score+"点）";
+    }).join("\n");
+  return [
+    "あなたは「正月の親戚の面倒な質問シミュレーター」の審査員です。プレイヤーが実際に書いた返しを、文脈を読んで精密に採点してください。",
+    "",
+    "## 大前提",
+    "- 単語の有無で加点・減点しないこと。文の意味、相手との関係、場の空気、言い方の温度まで読むこと。",
+    "- 「ありがとう」「？」などの形だけ整っていても、中身が失礼・皮肉・突き放しなら高得点にしないこと。",
+    "- 逆に、決まった言い回しがなくても、相手を立てて自然に話題を移せていれば高く評価すること。",
+    "- 正月の親戚の集まりという場面で評価すること。正論でも場を壊せば低得点、曖昧でも場が和めば高得点になりうる。",
+    STANCE_CRITERIA[state.stance],
+    "- 心配や好意、寂しさから言っている相手への失礼は、特に厳しく見ること。逆に、寂しさや心配そのものを伝えることは減点しない。",
+    "- 具体的な数字・事情・本音を出しすぎると、次に深掘りされる材料になる。その危険も評価に含めること。",
+    "- これまでのやり取りで空気が悪くなっていたり、約束や冗談が残っていたりする場合は、その流れも踏まえて反応を書くこと。",
+    "",
+    "## 点数の目安",
+    "- 90点前後：相手が気持ちよくなり、話題も自然に移り、深掘りの材料も残らない達人の返し",
+    "- 70点前後：角は立たないが、もう一押し聞かれる余地や小さな約束が残る",
+    "- 50点前後：その場はしのげるが、空気が少し重くなる、または事情を出しすぎている",
+    "- 30点前後：不機嫌さや皮肉が伝わり、周りが気まずくなる",
+    "- 10点前後：正面からぶつけて場を壊す。質問は止まっても正月が終わる",
+    "",
+    "## 指標（各0〜100）",
+    "- air（空気読み力）：場を壊していないか"
+  ].concat(STANCE_METRICS[state.stance]).concat([
+    "- humor（笑い）：角が立たずに笑えるか。笑いがなければ低くてよいが、無理な冗談で滑れば下げる",
+    "- leak（本音漏れ度）：数字・事情・苛立ちを出しすぎていないか。低いほど安全で、これは他と逆向きの指標",
+    "",
+    "## 出力の内容",
+    "- score：総合点。指標の平均を機械的に取るのではなく、場面全体の出来で決めること",
+    "- reason：なぜその点数か。返答の具体的な言葉を引用しながら、2〜4文で日本語で書くこと",
+    "- reaction：相手と周りの親戚がその直後にどう反応するか。セリフを含めて生き生きと、2〜3文で書くこと",
+    "- advice：次に同じ場面が来たら使える一言の例を1つ、実際に口に出せる形で書くこと",
+    "- moodDelta：相手の機嫌がどれだけ上下するか（-30〜+30）",
+    "",
+    "## 今回の場面",
+    "プレイヤーの立場："+STANCE_LABELS[state.stance],
+    "相手："+q.speaker+"（"+q.relation+"）",
+    "相手の背景："+q.context,
+    "相手の言葉：「"+q.question+"」",
+    "プレイヤーの返答：「"+answer+"」",
+    "",
+    "## これまでのやり取り",
+    history,
+    "",
+    "## 出力形式（厳守）",
+    "次のJSONオブジェクトだけを出力してください。前置き・説明・コードブロック記号は一切付けないこと。",
+    '{"score":0,"metrics":{"air":0,"escape":0,"favor":0,"sermon":0,"humor":0,"leak":0},"reason":"...","reaction":"...","advice":"...","moodDelta":0}'
+  ]).join("\n");
+}
+
+function extractText(res){
+  if(res==null) return "";
+  if(typeof res==="string") return res;
+  try{
+    var c=res.message&&res.message.content;
+    if(typeof c==="string") return c;
+    if(Array.isArray(c)) return c.map(function(p){return typeof p==="string"?p:(p&&p.text)||"";}).join("");
+    if(typeof res.text==="string") return res.text;
+    var s=String(res);
+    if(s && s!=="[object Object]") return s;
+  }catch(e){}
+  return "";
+}
+
+function parseScore(text){
+  var start=text.indexOf("{"), end=text.lastIndexOf("}");
+  if(start<0||end<=start) throw new Error("parse");
+  var raw=JSON.parse(text.slice(start,end+1));
+  if(!raw||typeof raw!=="object"||!raw.metrics) throw new Error("parse");
+  function txt(v,fb){ v=(v==null?"":String(v)).trim(); return v||fb; }
+  return {
+    score:clampInt(raw.score,0,100),
+    metrics:{
+      air:clampInt(raw.metrics.air,0,100), escape:clampInt(raw.metrics.escape,0,100),
+      favor:clampInt(raw.metrics.favor,0,100), sermon:clampInt(raw.metrics.sermon,0,100),
+      humor:clampInt(raw.metrics.humor,0,100), leak:clampInt(raw.metrics.leak,0,100)
+    },
+    reason:txt(raw.reason,"採点理由を取得できませんでした。"),
+    reaction:txt(raw.reaction,"相手の反応を取得できませんでした。"),
+    advice:txt(raw.advice,"次の一言を取得できませんでした。"),
+    moodDelta:clampInt(raw.moodDelta,-30,30)
+  };
+}
+
+function withTimeout(promise,ms){
+  return Promise.race([promise,new Promise(function(_,reject){
+    setTimeout(function(){reject(new Error("timeout"));},ms);
+  })]);
+}
+
+function callAI(prompt,useModel){
+  if(typeof puter==="undefined"||!puter.ai||typeof puter.ai.chat!=="function"){
+    return Promise.reject(new Error("puter-unavailable"));
+  }
+  var p=useModel?puter.ai.chat(prompt,{model:"gpt-4o-mini"}):puter.ai.chat(prompt);
+  return withTimeout(Promise.resolve(p),75000).then(extractText);
+}
+
+function scoreWithFallback(prompt){
+  // モデル指定 → 失敗したらモデル指定なし → パース失敗も1回再試行
+  return callAI(prompt,true).then(parseScore).catch(function(){
+    return callAI(prompt,false).then(parseScore);
+  });
+}
+
+function submitAnswer(){
+  if(state.busy) return;
+  var ta=document.getElementById("answer");
+  var answer=ta.value.trim();
+  if(!answer){
+    var old=document.querySelector(".alert"); if(old)old.remove();
+    var div=document.createElement("div");
+    div.className="alert"; div.setAttribute("role","alert");
+    div.textContent="返しが空欄です。実際に口に出すつもりで、一言でも書いてください。";
+    ta.insertAdjacentElement("afterend",div);
+    ta.focus();
+    return;
+  }
+  state.busy=true;
+  var q=state.questions[state.idx];
+  var btn=document.getElementById("score");
+  btn.disabled=true;
+  var started=Date.now();
+  var scoring=document.getElementById("scoring");
+  function tick(){
+    var sec=Math.floor((Date.now()-started)/1000);
+    btn.innerHTML='<span class="spin"></span>AI採点中… '+sec+'秒';
+    if(scoring) scoring.innerHTML='<div class="note-box" style="margin-top:14px">AIが文脈を読んで採点しています（'+sec+'秒経過）。'
+      +'認証ポップアップが出た場合は、無料アカウントで許可してください。'
+      +(sec>=30?" 少し時間がかかっています。":"")+'</div>';
+  }
+  tick();
+  var timer=setInterval(tick,1000);
+  scoreWithFallback(buildPrompt(q,answer)).then(function(result){
+    clearInterval(timer); state.busy=false;
+    state.answers.push({q:q,answer:answer,result:result});
+    state.mood=clampInt(state.mood+result.moodDelta,0,100);
+    showQuestionResult(q,answer,result);
+  }).catch(function(){
+    clearInterval(timer); state.busy=false;
+    showQuestion("AI採点に失敗しました（通信または認証の問題の可能性があります）。書いた返しはそのまま残してあります。下のボタンでもう一度送ってください。");
+    var ta2=document.getElementById("answer");
+    if(ta2) ta2.value=answer;
+    var b=document.getElementById("score");
+    if(b) b.textContent="もう一度、AIに採点してもらう";
+  });
+}
+
+function metricsHtml(metrics){
+  var html='<div class="metrics">';
+  metricLabels(state.stance).forEach(function(m){
+    var v=metrics[m.key];
+    var danger=(m.key==="leak"&&v>=60);
+    html+='<div class="metric"><span>'+esc(m.label)+'</span>'
+      +'<span class="track"><span class="fill'+(danger?" danger":"")+'" style="display:block;width:'+v+'%"></span></span>'
+      +'<span class="val">'+v+'</span></div>';
+  });
+  return html+'</div><p class="hint">本音漏れ度だけは低いほど安全です。</p>';
+}
+
+function showQuestionResult(q,answer,result){
+  var m=META[state.stance];
+  var isLast=state.idx>=state.questions.length-1;
+  app.innerHTML=progressHtml()
+    +'<section class="card"><p class="scene">'+esc(q.scene)+'｜'+esc(q.speaker)+'「'+esc(q.question)+'」</p>'
+    +'<div class="your-answer">'+esc(answer)+'</div>'
+    +'<div class="score-head" style="margin-top:16px"><span class="score-num">'+result.score+'<small> 点</small></span>'
+    +'<span class="mood-delta">'+esc(m.moodLabel)+' '+(result.moodDelta>=0?"+":"")+result.moodDelta+' → '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>'
+    +metricsHtml(result.metrics)
+    +'<div class="block"><h3>採点理由</h3><p>'+esc(result.reason)+'</p></div>'
+    +'<div class="block"><h3>相手の反応</h3><p>'+esc(result.reaction)+'</p></div>'
+    +'<div class="block"><h3>次に使える一言</h3><p class="advice">'+esc(result.advice)+'</p></div>'
+    +'</section>';
+  setBar('<button type="button" class="primary" id="next">'+(isLast?"最終結果を見る":"次の質問へ")+'</button>');
+  document.getElementById("next").addEventListener("click",function(){
+    if(isLast){ showFinal(); }
+    else{ state.idx++; showQuestion(); }
+  });
+  window.scrollTo(0,0);
+}
+
+function averageMetrics(){
+  var keys=["air","escape","favor","sermon","humor","leak"], avg={};
+  keys.forEach(function(k){
+    var sum=state.answers.reduce(function(acc,a){return acc+a.result.metrics[k];},0);
+    avg[k]=state.answers.length?Math.round(sum/state.answers.length):0;
+  });
+  return avg;
+}
+
+function showFinal(){
+  var m=META[state.stance];
+  var total=Math.round(state.answers.reduce(function(acc,a){return acc+a.result.score;},0)/state.answers.length);
+  var avg=averageMetrics();
+  var type=judgeType(total,avg,state.stance);
+  var prev=loadPrev();
+  var prevHtml="";
+  if(prev){
+    var diff=total-prev.total;
+    prevHtml='<p class="prev">前回（'+esc(stanceLabel(prev.stance))+'）：'+prev.total+'点・'+esc(prev.typeName)
+      +' → 今回は '+(diff>=0?"+":"")+diff+'点</p>';
+  }
+  savePrev({stance:state.stance,total:total,typeName:type.name});
+  var hidden="";
+  if(total>=85||state.mood>=85) hidden=m.hiddenGood;
+  else if(state.mood<=20||total<30) hidden=m.hiddenBad;
+  var qaHtml=state.answers.map(function(a,i){
+    return '<div class="qa"><p class="q">第'+(i+1)+'問 '+esc(a.q.speaker)+'「'+esc(a.q.question)+'」</p>'
+      +'<p class="a">あなたの返し：'+esc(a.answer)+'</p>'
+      +'<p class="a">'+esc(a.result.reason)+'</p>'
+      +'<p class="a">次の一言：'+esc(a.result.advice)+'</p>'
+      +'<span class="s">'+a.result.score+'点</span></div>';
+  }).join("");
+  app.innerHTML='<section class="card"><p class="scene">最終結果｜'+esc(stanceLabel(state.stance))+'として帰省</p>'
+    +'<div class="score-head"><span class="score-num">'+total+'<small> 点</small></span></div>'
+    +'<p class="type-name">'+esc(type.name)+'</p><p style="margin:0">'+esc(type.comment)+'</p>'
+    +(hidden?'<p style="margin:12px 0 0;font-weight:700;color:#c73e2c">'+esc(hidden)+'</p>':"")
+    +prevHtml
+    +'<div class="block"><h3>'+esc(m.moodLabel)+'：'+state.mood+'（'+moodLabel(state.mood)+'）</h3>'
+    +'<div class="gauge"><span class="pin" style="left:'+state.mood+'%"></span></div></div>'
+    +metricsHtml(avg)
+    +'<div class="row-btns"><button type="button" class="ghost" id="copy">結果文をコピー</button></div>'
+    +'<p class="hint" id="copy-msg"></p></section>'
+    +'<section class="card" style="margin-top:16px"><h2 style="margin-top:0">全5問の振り返り</h2>'+qaHtml+'</section>';
+  setBar('<button type="button" class="ghost" id="change">立場を変える</button>'
+    +'<button type="button" class="primary" id="again">もう一度やる</button>');
+  document.getElementById("again").addEventListener("click",startGame);
+  document.getElementById("change").addEventListener("click",showStart);
+  document.getElementById("copy").addEventListener("click",function(){
+    var lines=metricLabels(state.stance).map(function(x){return x.label+" "+avg[x.key];}).join(" / ");
+    var text=m.shareTitle+total+"点\nタイプ："+type.name+"\n"+lines+"\n"+m.moodLabel+" "+state.mood+"（"+moodLabel(state.mood)+"）";
+    function done(){ document.getElementById("copy-msg").textContent="コピーしました。ThreadsやXにそのまま貼れます。"; }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done();});
+    }else{ fallbackCopy(text); done(); }
+  });
+  window.scrollTo(0,0);
+}
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{document.execCommand("copy");}catch(e){}
+  ta.remove();
+}
+
+showStart();
+</script>
+</body>
+</html>
