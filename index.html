@@ -148,6 +148,11 @@
     .stance .char-sm{width:48px;flex-basis:auto}
     .family-row figure{width:60px}
   }
+  .gameover{text-align:center;border:2px solid #c73e2c;background:linear-gradient(180deg,#fdf3f0,#fff 55%)}
+  .gameover .stamp{display:inline-block;font-family:"Kaisei Decol",serif;font-size:clamp(34px,9vw,52px);line-height:1.2;color:#c73e2c;border:4px solid #c73e2c;border-radius:10px;padding:6px 20px;transform:rotate(-3deg);margin:10px 0 4px;background:rgba(255,255,255,.75)}
+  .gameover .over-sub{font-weight:900;color:#8c2b1d;margin:10px 0 0}
+  .gameover .speech{text-align:left}
+  .gameover .title-label{font-size:13px;letter-spacing:.14em;color:#c73e2c;font-weight:900;margin:18px 0 0}
   @media (prefers-reduced-motion:reduce){.spin,.cast figure svg,.expr-happy svg,.expr-angry svg{animation:none}.reveal-later,.reveal-later.show{transition:none;transform:none}}
   @media (max-width:420px){.metric{grid-template-columns:7em 1fr 2.2em}.stances{grid-template-columns:1fr 1fr}}
 </style>
@@ -614,7 +619,7 @@ function judgeType(total, m, stance) {
 
 function moodLabel(mood){
   if(mood>=85)return"上機嫌"; if(mood>=65)return"穏やか";
-  if(mood>=45)return"普通"; if(mood>=25)return"不機嫌"; return"激怒寸前";
+  if(mood>=45)return"普通"; if(mood>=25)return"不機嫌"; if(mood>0)return"激怒寸前"; return"激怒";
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -882,7 +887,8 @@ function showStart(){
   html+='</div><div class="note-box" style="margin-top:16px" id="stance-intro"></div>';
   if(prev) html+='<p class="prev">前回：'+esc(stanceLabel(prev.stance))+'で'+prev.total+'点（'+esc(prev.typeName)+'）</p>';
   html+='<div class="note-box" style="margin-top:16px"><p><strong>遊び方</strong></p>'
-    +'<p>立場を選んで、全5問に自分の言葉で答えてください。一問答えるたびに、まず相手の心の声がポロッと出て、それからAIの点数・理由・相手の反応・次に使える一言が表示されます。登録不要です。</p></div>';
+    +'<p>立場を選んで、全5問に自分の言葉で答えてください。一問答えるたびに、まず相手の心の声がポロッと出て、それからAIの点数・理由・相手の反応・次に使える一言が表示されます。登録不要です。</p>'
+    +'<p><strong>ただし、ふざけた回答や極端に不機嫌な回答で15点以下になるか、機嫌ゲージが0になると、その場で「正月、終了。」残りの質問には進めません。</strong></p></div>';
   app.innerHTML=html;
   function renderIntro(){
     var m=META[state.stance];
@@ -964,7 +970,7 @@ function buildPrompt(){
     "立場:"+STANCE_LABELS[state.stance],
     "基準:"+STANCE_CRITERIA[state.stance],
     "共通:単語の有無でなく意味・関係・場の空気・温度で判断。形だけ丁寧で中身が失礼・皮肉なら低く、決まり文句がなくても自然に場が和めば高く。数字・事情・本音の出しすぎは深掘り材料として減点。",
-    "点数:90達人(相手が気持ちよく話題が移り深掘り材料なし)/70無難だが余地や小さい約束が残る/50しのげるが空気が重い・事情出しすぎ/30皮肉が伝わり気まずい/10場を壊す",
+    "点数:90達人(相手が気持ちよく話題が移り深掘り材料なし)/70無難だが余地や小さい約束が残る/50しのげるが空気が重い・事情出しすぎ/30皮肉が伝わり気まずい/10正面からぶつけて場を壊す。場を和ませるユーモアと相手を小馬鹿にするふざけは区別し、失礼・ふざけた返答や極端に不機嫌な言い方は15点以下にする",
     "指標0-100:"+labels+"（leakだけ低いほど安全）",
     prev?"前問の流れ:\n"+prev:"",
     "今回:第"+(state.idx+1)+"問 "+q.scene,
@@ -1251,13 +1257,84 @@ function runScoring(){
   });
 }
 
+// 即終了判定：その問が15点以下、または機嫌ゲージが0
+function isGameOver(result){
+  return result.score<=15 || state.mood<=0;
+}
+function gameOverTitle(result){
+  var byStance={
+    wife:  {low:"こたつの新入り",mid:"帰省出禁",worst:"正月破壊者"},
+    husband:{low:"こたつの新入り",mid:"板挟み崩壊",worst:"正月破壊者"},
+    mother:{low:"こたつの新入り",mid:"息子夫婦、来訪終了",worst:"正月破壊者"},
+    father:{low:"こたつの新入り",mid:"酒の席・出禁",worst:"正月破壊者"}
+  }[state.stance];
+  if(result.score<=5) return {name:byStance.worst,
+    comment:"場の空気は完全に壊れました。来年の帰省は、まず謝罪から始まります。"};
+  if(result.score<=10) return {name:byStance.mid,
+    comment:"その一言で、正月の団らんは終わりました。残りの質問に進む資格はありません。"};
+  if(result.score<=15) return {name:byStance.low,
+    comment:"こたつに入る前に、玄関で終わりました。言い方を変えて、もう一度挑戦してください。"};
+  // 点数は残っても機嫌ゲージが0になった場合
+  return {name:"空気凍結者",
+    comment:"点数より先に、相手の機嫌が底をつきました。正月の空気は凍りついています。"};
+}
+
+function showGameOver(result){
+  var q=state.questions[state.idx];
+  var a=state.answers[state.idx];
+  var m=META[state.stance];
+  var title=gameOverTitle(result);
+  var answered=state.idx+1;
+  var avg=Math.round(state.answers.slice(0,answered).reduce(function(acc,x){
+    return acc+x.result.score; },0)/answered);
+  savePrev({stance:state.stance,total:avg,typeName:title.name});
+  var cause=result.score<=15
+    ? "第"+answered+"問で"+result.score+"点。15点以下なので即終了です。"
+    : "第"+answered+"問で"+esc(m.moodLabel)+"が0になりました。即終了です。";
+  app.innerHTML=progressHtml(true)
+    +'<section class="card gameover"><p class="scene">第'+answered+'問で即終了｜'+esc(stanceLabel(state.stance))+'として帰省</p>'
+    +'<div class="stamp">正月、終了。</div>'
+    +'<p class="over-sub">'+cause+'</p>'
+    +speechHtml(q.speaker,state.stance,"angry",
+        '<span class="bubble-label">💭 '+esc(q.speaker)+'の心の声</span>「'+esc(result.innerVoice)+'」',"thought-bubble")
+    +'<div class="score-head" style="justify-content:center;margin-top:16px"><span class="score-num">'+result.score+'<small> 点</small></span>'
+    +'<span class="mood-delta">'+esc(m.moodLabel)+' '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>'
+    +'<p class="title-label">称号</p><p class="type-name">'+esc(title.name)+'</p>'
+    +'<p style="margin:0">'+esc(title.comment)+'</p>'
+    +(answered>1?'<p class="prev">ここまで'+answered+'問の平均 '+avg+'点</p>':"")
+    +'<div class="block" style="text-align:left"><h3>'+esc(q.speaker)+'「'+esc(q.question)+'」への、あなたの返し</h3>'
+    +'<p class="your-answer">'+esc(a.answer)+'</p></div>'
+    +'<div class="bubble reaction-bubble reaction-solo" style="text-align:left"><span class="bubble-label">相手の反応</span>'+esc(result.reaction)+'</div>'
+    +'<div class="block" style="text-align:left"><h3>採点理由</h3><p>'+esc(result.reason)+'</p></div>'
+    +'<div class="block" style="text-align:left"><h3>次に使える一言</h3><p class="advice">'+esc(result.advice)+'</p></div>'
+    +'<div class="row-btns"><button type="button" class="ghost" id="copy-over">結果文をコピー</button></div>'
+    +'<p class="hint" id="copy-msg"></p></section>';
+  setBar('<button type="button" class="ghost" id="change-over">立場を変える</button>'
+    +'<button type="button" class="primary" id="again-over">もう一度挑戦する</button>');
+  document.getElementById("again-over").addEventListener("click",startGame);
+  document.getElementById("change-over").addEventListener("click",showStart);
+  document.getElementById("copy-over").addEventListener("click",function(){
+    var text="正月帰省 AI精密採点\n"
+      +stanceLabel(state.stance)+"の立場で第"+answered+"問、"+result.score+"点で即終了。正月、終了。\n"
+      +"称号："+title.name+"\n"
+      +"💭 "+q.speaker+"の心の声「"+result.innerVoice+"」\n"
+      +m.moodLabel+" "+state.mood+"（"+moodLabel(state.mood)+"）";
+    function done(){ document.getElementById("copy-msg").textContent="コピーしました。ThreadsやXにそのまま貼れます。"; }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done();});
+    }else{ fallbackCopy(text); done(); }
+  });
+  window.scrollTo(0,0);
+}
+
 function showFeedback(result){
   var q=state.questions[state.idx];
   var a=state.answers[state.idx];
   var m=META[state.stance];
   var isLast=state.idx>=state.questions.length-1;
+  var over=isGameOver(result);
   setBand(m.kicker,m.title,m.note);
-  var expr=exprForScore(result.score,state.mood);
+  var expr=over?"angry":exprForScore(result.score,state.mood);
   // まず相手の心の声だけを見せ、少し間を置いてから点数以下を表示する
   app.innerHTML=progressHtml(true)
     +'<section class="card"><p class="scene">'+esc(q.scene)+'｜第'+(state.idx+1)+'問の採点結果</p>'
@@ -1284,6 +1361,16 @@ function showFeedback(result){
     var next=document.getElementById("next");
     if(!next) return;
     next.disabled=false;
+    if(over){
+      // 点数を見せたあと、少し間を置いて即終了の演出画面へ（ボタンで先送りも可）
+      next.textContent="正月、終了。";
+      var overTimer=setTimeout(function(){ showGameOver(result); },1800);
+      next.addEventListener("click",function(){
+        clearTimeout(overTimer);
+        showGameOver(result);
+      });
+      return;
+    }
     next.textContent=isLast?"最終結果を見る":"次の質問へ";
     next.addEventListener("click",function(){
       if(isLast){ showFinal(); }
