@@ -7,7 +7,6 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23c73e2c'/%3E%3C/svg%3E">
 <title>正月帰省 AI精密採点｜夫・妻・舅・姑の4視点</title>
 <meta name="description" content="同じ正月帰省を夫・妻・舅・姑の4人の立場で遊ぶ、記述式AI採点シミュレーター。全5問、AIが文脈を読んで精密採点します。">
-<script src="https://js.puter.com/v2/"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -91,7 +90,7 @@
 <header class="band"><div class="inner">
   <p class="kicker" id="band-kicker">正月帰省 AI精密採点</p>
   <h1 id="band-title">夫・妻・舅・姑、&#10;同じ正月を4視点で。</h1>
-  <p class="lead" id="band-lead">記述式で全5問。AIが文脈・関係性・言い方の温度まで読んで精密採点します。</p>
+  <p class="lead" id="band-lead">記述式で全5問。一問答えるたびに、AIが文脈・関係性・言い方の温度まで読んでその場で精密採点します。登録不要・そのまま採点できます。</p>
 </div></header>
 <main id="app"></main>
 <div class="bar" id="bar" hidden><div class="inner" id="bar-inner"></div></div>
@@ -1067,7 +1066,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 function clampInt(v,min,max){v=Number(v);if(!isFinite(v))return min;
   return Math.max(min,Math.min(max,Math.round(v)));}
 
-var state = { stance:"wife", questions:[], idx:0, answers:[], mood:50, busy:false };
+var state = { stance:"wife", questions:[], idx:0, answers:[], mood:50, busy:false, retryCount:0, lastRequestAt:0 };
 var app = document.getElementById("app");
 var bar = document.getElementById("bar");
 var barInner = document.getElementById("bar-inner");
@@ -1094,9 +1093,9 @@ function stanceLabel(id){
 }
 
 function showStart(){
-  state.questions=[]; state.answers=[]; state.idx=0; state.mood=50; state.busy=false;
+  state.questions=[]; state.answers=[]; state.idx=0; state.mood=50; state.busy=false; state.retryCount=0;
   setBand("正月帰省 AI精密採点","夫・妻・舅・姑、\n同じ正月を4視点で。",
-    "記述式で全5問。AIが文脈・関係性・言い方の温度まで読んで精密採点します。");
+    "記述式で全5問。一問答えるたびに、AIが文脈・関係性・言い方の温度まで読んでその場で精密採点します。登録不要・そのまま採点できます。");
   var prev=loadPrev();
   var html='<h2>自分の立場を選ぶ</h2><div class="stances">';
   STANCES.forEach(function(s){
@@ -1109,7 +1108,7 @@ function showStart(){
     +'<ol><li>下のボタンでこのページを <code>index.html</code> として保存</li>'
     +'<li>GitHubリポジトリにその1ファイルを置く</li>'
     +'<li>Settings → Pages でブランチを選ぶだけ。サーバー・APIキー設定は不要です</li></ol>'
-    +'<p>AI採点はPuter.js経由で動きます。初回の採点時に、無料の認証ポップアップが出る場合があります。</p>'
+    +'<p>AI採点は登録不要・そのまま採点できます。一問答えるたびに、その場で点数・理由・相手の反応が表示されます。</p>'
     +'<div class="row-btns"><button type="button" class="ghost" id="dl">index.html を保存する</button></div></div>';
   app.innerHTML=html;
   function renderIntro(){
@@ -1156,46 +1155,54 @@ function pickQuestions(stance){
 
 function startGame(){
   state.questions=pickQuestions(state.stance);
-  state.answers=[]; state.idx=0; state.mood=50;
+  state.answers=[]; state.idx=0; state.mood=50; state.retryCount=0;
   showQuestion();
 }
 
-function progressHtml(){
+function progressHtml(feedback){
   var dots="";
   for(var i=0;i<state.questions.length;i++){
-    dots+='<span class="dot'+(i<state.idx?" done":i===state.idx?" now":"")+'"></span>';
+    var cls=(i<state.idx||(feedback&&i===state.idx))?" done":(i===state.idx?" now":"");
+    dots+='<span class="dot'+cls+'"></span>';
   }
+  var m=META[state.stance];
   return '<div class="progress"><span>第'+(state.idx+1)+'問 / 全'+state.questions.length+'問</span>'
     +'<span class="dots">'+dots+'</span>'
-    +'<span class="mood">'+esc(META[state.stance].moodLabel)+' '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>';
+    +'<span class="mood">'+esc(m.moodLabel)+' '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>';
 }
 
-function showQuestion(errorMsg){
+function showQuestion(errorMsg, preserved){
   var q=state.questions[state.idx];
   var m=META[state.stance];
   setBand(m.kicker,m.title,m.note);
-  app.innerHTML=progressHtml()
+  app.innerHTML=progressHtml(false)
     +'<section class="card"><p class="scene">'+esc(q.scene)+'</p>'
     +'<p class="speaker">'+esc(q.speaker)+'</p><p class="relation">'+esc(q.relation)+'</p>'
     +'<p class="question">「'+esc(q.question)+'」</p>'
     +'<p class="context">'+esc(q.context)+'</p></section>'
     +'<label class="ans-label" for="answer">あなたの返しを書いてください</label>'
     +'<textarea id="answer" maxlength="300" placeholder="実際に口に出すつもりで、そのまま書いてください"></textarea>'
-    +'<p class="hint">300文字まで。初回の採点時は、AI利用のための無料認証ポップアップ（Puter）が出る場合があります。APIキーは不要です。</p>'
+    +'<p class="hint">300文字まで。登録不要・そのまま採点できます。回答すると、その場でAI採点の結果が表示されます。</p>'
     +(errorMsg?'<div class="alert" role="alert">'+esc(errorMsg)+'</div>':"")
     +'<div id="scoring"></div>';
-  setBar('<button type="button" class="primary" id="score">AIに採点してもらう</button>');
+  if(preserved) document.getElementById("answer").value=preserved;
+  setBar('<button type="button" class="primary" id="score">回答してAI採点する</button>');
   document.getElementById("score").addEventListener("click",submitAnswer);
   window.scrollTo(0,0);
 }
 
-function buildPrompt(q,answer){
-  var history=state.answers.length===0?"（まだない。これが最初のやり取り）":
-    state.answers.map(function(a,i){
-      return "第"+(i+1)+"問 "+a.q.speaker+"「"+a.q.question+"」→ 返答「"+a.answer+"」（"+a.result.score+"点）";
-    }).join("\n");
+function buildPrompt(){
+  var q=state.questions[state.idx];
+  var a=state.answers[state.idx];
+  var prev=state.answers.slice(0,state.idx).map(function(x,i){
+    return "第"+(i+1)+"問（"+x.q.scene+"）"+x.q.speaker+"「"+x.q.question+"」への返答：「"+x.answer+"」"
+      +(x.result?"（"+x.result.score+"点、相手の反応："+x.result.reaction+"）":"");
+  }).join("\n");
+  var brevity=state.retryCount>0
+    ? "- 前回、出力が途中で切れて読み取れませんでした。今回は各項目を特に短くし、JSONを最後まで完結させることを最優先してください。\n"
+    : "";
   return [
-    "あなたは「正月の親戚の面倒な質問シミュレーター」の審査員です。プレイヤーが実際に書いた返しを、文脈を読んで精密に採点してください。",
+    "あなたは「正月の親戚の面倒な質問シミュレーター」の審査員です。プレイヤーが書いた返しを、文脈を読んで精密に採点してください。5問は同じ正月帰省の流れなので、前の場面で生まれた空気・約束・冗談も踏まえて評価してください。",
     "",
     "## 大前提",
     "- 単語の有無で加点・減点しないこと。文の意味、相手との関係、場の空気、言い方の温度まで読むこと。",
@@ -1205,7 +1212,6 @@ function buildPrompt(q,answer){
     STANCE_CRITERIA[state.stance],
     "- 心配や好意、寂しさから言っている相手への失礼は、特に厳しく見ること。逆に、寂しさや心配そのものを伝えることは減点しない。",
     "- 具体的な数字・事情・本音を出しすぎると、次に深掘りされる材料になる。その危険も評価に含めること。",
-    "- これまでのやり取りで空気が悪くなっていたり、約束や冗談が残っていたりする場合は、その流れも踏まえて反応を書くこと。",
     "",
     "## 点数の目安",
     "- 90点前後：相手が気持ちよくなり、話題も自然に移り、深掘りの材料も残らない達人の返し",
@@ -1222,45 +1228,31 @@ function buildPrompt(q,answer){
     "",
     "## 出力の内容",
     "- score：総合点。指標の平均を機械的に取るのではなく、場面全体の出来で決めること",
-    "- reason：なぜその点数か。返答の具体的な言葉を引用しながら、2〜4文で日本語で書くこと",
-    "- reaction：相手と周りの親戚がその直後にどう反応するか。セリフを含めて生き生きと、2〜3文で書くこと",
-    "- advice：次に同じ場面が来たら使える一言の例を1つ、実際に口に出せる形で書くこと",
+    "- reason：なぜその点数か。返答の具体的な言葉を引用しながら、1〜3文で日本語で書くこと",
+    "- reaction：相手と周りの親戚がその直後にどう反応するか。セリフを含めて、1〜2文で書くこと",
+    "- advice：次に同じ場面が来たら使える一言の例を1つ、実際に口に出せる形で短く書くこと",
     "- moodDelta：相手の機嫌がどれだけ上下するか（-30〜+30）",
+    brevity+"- reason・reaction・adviceは簡潔にすること。",
     "",
-    "## 今回の場面",
-    "プレイヤーの立場："+STANCE_LABELS[state.stance],
+    "## プレイヤーの立場",
+    STANCE_LABELS[state.stance],
+    "",
+    "## これまでの流れ",
+    prev||"（第1問のため、前の場面はありません）",
+    "",
+    "## 今回の場面（第"+(state.idx+1)+"問・"+q.scene+"）",
     "相手："+q.speaker+"（"+q.relation+"）",
     "相手の背景："+q.context,
     "相手の言葉：「"+q.question+"」",
-    "プレイヤーの返答：「"+answer+"」",
-    "",
-    "## これまでのやり取り",
-    history,
+    "プレイヤーの返答：「"+a.answer+"」",
     "",
     "## 出力形式（厳守）",
-    "次のJSONオブジェクトだけを出力してください。前置き・説明・コードブロック記号は一切付けないこと。",
+    "次の形のJSONオブジェクトだけを出力してください。前置き・説明・コードブロック記号は一切付けないこと。",
     '{"score":0,"metrics":{"air":0,"escape":0,"favor":0,"sermon":0,"humor":0,"leak":0},"reason":"...","reaction":"...","advice":"...","moodDelta":0}'
   ]).join("\n");
 }
 
-function extractText(res){
-  if(res==null) return "";
-  if(typeof res==="string") return res;
-  try{
-    var c=res.message&&res.message.content;
-    if(typeof c==="string") return c;
-    if(Array.isArray(c)) return c.map(function(p){return typeof p==="string"?p:(p&&p.text)||"";}).join("");
-    if(typeof res.text==="string") return res.text;
-    var s=String(res);
-    if(s && s!=="[object Object]") return s;
-  }catch(e){}
-  return "";
-}
-
-function parseScore(text){
-  var start=text.indexOf("{"), end=text.lastIndexOf("}");
-  if(start<0||end<=start) throw new Error("parse");
-  var raw=JSON.parse(text.slice(start,end+1));
+function parseScoreItem(raw){
   if(!raw||typeof raw!=="object"||!raw.metrics) throw new Error("parse");
   function txt(v,fb){ v=(v==null?"":String(v)).trim(); return v||fb; }
   return {
@@ -1277,25 +1269,75 @@ function parseScore(text){
   };
 }
 
-function withTimeout(promise,ms){
-  return Promise.race([promise,new Promise(function(_,reject){
-    setTimeout(function(){reject(new Error("timeout"));},ms);
-  })]);
+function parseSingle(text){
+  var start=text.indexOf("{"), end=text.lastIndexOf("}");
+  if(start<0||end<=start) throw new Error("parse");
+  var raw=JSON.parse(text.slice(start,end+1));
+  if(raw&&Array.isArray(raw.results)&&raw.results.length) raw=raw.results[0];
+  return parseScoreItem(raw);
 }
 
-function callAI(prompt,useModel){
-  if(typeof puter==="undefined"||!puter.ai||typeof puter.ai.chat!=="function"){
-    return Promise.reject(new Error("puter-unavailable"));
+function extractContent(data){
+  try{
+    var c=data.choices[0].message.content;
+    if(typeof c==="string") return c;
+    if(Array.isArray(c)) return c.map(function(part){
+      return typeof part==="string"?part:(part&&part.text)||""; }).join("");
+  }catch(e){}
+  return "";
+}
+
+// 登録不要エンドポイントのフォールバックチェーン。各20秒でタイムアウトし、
+// 失敗・JSONパース失敗時は次の接続先へ自動で切り替える。
+function aiAttempts(){
+  return [
+    {url:"https://api.llm7.io/v1/chat/completions", model:"gemma4:31b",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer unused"}},
+    {url:"https://api.llm7.io/v1/chat/completions", model:"gpt-oss:20b",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer unused"}},
+    {url:"https://text.pollinations.ai/openai", model:"openai",
+     headers:{"Content-Type":"application/json"}},
+    {url:"https://flm.stonech.at/v1/chat/completions", model:"auto",
+     headers:{"Content-Type":"application/json","Authorization":"Bearer flm_anonymous"}}
+  ];
+}
+
+function callOne(attempt,prompt){
+  var controller=("AbortController" in window)?new AbortController():null;
+  var timer=controller?setTimeout(function(){controller.abort();},20000):null;
+  function done(){ if(timer)clearTimeout(timer); }
+  return fetch(attempt.url,{
+    method:"POST",
+    headers:attempt.headers,
+    body:JSON.stringify({
+      model:attempt.model,
+      messages:[
+        {role:"system",content:"あなたは採点審査員です。指定されたJSONオブジェクトだけを出力し、前置きやコードブロックは付けないでください。"},
+        {role:"user",content:prompt}
+      ]
+    }),
+    signal:controller?controller.signal:undefined
+  }).then(function(res){
+    if(!res.ok){ done(); var err=new Error("http-"+res.status); err.status=res.status; throw err; }
+    return res.json();
+  }).then(function(data){
+    done();
+    var text=extractContent(data);
+    if(!text) throw new Error("parse");
+    return parseSingle(text);
+  }).catch(function(err){ done(); throw err; });
+}
+
+function callAI(prompt,notify){
+  var attempts=aiAttempts(), i=0, lastErr=null;
+  function next(){
+    if(i>=attempts.length) return Promise.reject(lastErr||new Error("all-failed"));
+    var attempt=attempts[i]; i++;
+    if(notify) notify(i,attempts.length);
+    state.lastRequestAt=Date.now();
+    return callOne(attempt,prompt).catch(function(err){ lastErr=err; return next(); });
   }
-  var p=useModel?puter.ai.chat(prompt,{model:"gpt-4o-mini"}):puter.ai.chat(prompt);
-  return withTimeout(Promise.resolve(p),75000).then(extractText);
-}
-
-function scoreWithFallback(prompt){
-  // モデル指定 → 失敗したらモデル指定なし → パース失敗も1回再試行
-  return callAI(prompt,true).then(parseScore).catch(function(){
-    return callAI(prompt,false).then(parseScore);
-  });
+  return next();
 }
 
 function submitAnswer(){
@@ -1311,34 +1353,93 @@ function submitAnswer(){
     ta.focus();
     return;
   }
-  state.busy=true;
+  state.answers[state.idx]={q:state.questions[state.idx],answer:answer,result:null};
+  state.retryCount=0;
+  showScoring();
+}
+
+function showScoring(errorMsg){
   var q=state.questions[state.idx];
-  var btn=document.getElementById("score");
-  btn.disabled=true;
+  var a=state.answers[state.idx];
+  var m=META[state.stance];
+  setBand(m.kicker,m.title,m.note);
+  app.innerHTML=progressHtml(false)
+    +'<section class="card"><p class="scene">'+esc(q.scene)+'｜第'+(state.idx+1)+'問の採点</p>'
+    +'<p class="speaker">'+esc(q.speaker)+'</p><p class="relation">'+esc(q.relation)+'</p>'
+    +'<p class="question">「'+esc(q.question)+'」</p>'
+    +'<div class="block"><h3>あなたの返し</h3><p class="your-answer">'+esc(a.answer)+'</p></div>'
+    +'<div id="scoring-status" style="margin-top:16px"></div>'
+    +(errorMsg?'<div class="alert" role="alert">'+esc(errorMsg)+'</div>':"")
+    +'</section>';
+  window.scrollTo(0,0);
+  if(errorMsg){
+    document.getElementById("scoring-status").innerHTML=
+      '<p style="margin:0">採点が完了していません。回答は消えていないので、下のボタンで再送できます。</p>';
+    setBar('<button type="button" class="ghost" id="rewrite">回答を書き直す</button>'
+      +'<button type="button" class="primary" id="retry">再送する</button>');
+    document.getElementById("retry").addEventListener("click",function(){ if(!state.busy) showScoring(); });
+    document.getElementById("rewrite").addEventListener("click",function(){
+      showQuestion(null,a.answer);
+    });
+  }else{
+    runScoring();
+  }
+}
+
+function runScoring(){
+  if(state.busy) return;
+  state.busy=true;
   var started=Date.now();
-  var scoring=document.getElementById("scoring");
+  var attemptNo=1, attemptTotal=aiAttempts().length;
+  setBar('<button type="button" class="primary" id="scoring-btn" disabled></button>');
   function tick(){
     var sec=Math.floor((Date.now()-started)/1000);
-    btn.innerHTML='<span class="spin"></span>AI採点中… '+sec+'秒';
-    if(scoring) scoring.innerHTML='<div class="note-box" style="margin-top:14px">AIが文脈を読んで採点しています（'+sec+'秒経過）。'
-      +'認証ポップアップが出た場合は、無料アカウントで許可してください。'
-      +(sec>=30?" 少し時間がかかっています。":"")+'</div>';
+    var btn=document.getElementById("scoring-btn");
+    var status=document.getElementById("scoring-status");
+    if(btn) btn.innerHTML='<span class="spin"></span>AI精密採点中… '+sec+'秒';
+    if(status) status.innerHTML='<p style="margin:0"><span class="spin"></span>AI精密採点中…（'+sec+'秒経過）</p>'
+      +'<p class="hint">文脈を読んで採点しています。登録不要・そのまま採点できます。'
+      +(attemptNo>1?"接続先を切り替えて再試行中です（"+attemptNo+"/"+attemptTotal+"）。":"")
+      +(sec>=30?"少し時間がかかっています。このままお待ちください。":"")+'</p>';
   }
   tick();
   var timer=setInterval(tick,1000);
-  scoreWithFallback(buildPrompt(q,answer)).then(function(result){
+  callAI(buildPrompt(),function(n,total){ attemptNo=n; attemptTotal=total; tick(); })
+  .then(function(result){
     clearInterval(timer); state.busy=false;
-    state.answers.push({q:q,answer:answer,result:result});
+    state.answers[state.idx].result=result;
     state.mood=clampInt(state.mood+result.moodDelta,0,100);
-    showQuestionResult(q,answer,result);
-  }).catch(function(){
-    clearInterval(timer); state.busy=false;
-    showQuestion("AI採点に失敗しました（通信または認証の問題の可能性があります）。書いた返しはそのまま残してあります。下のボタンでもう一度送ってください。");
-    var ta2=document.getElementById("answer");
-    if(ta2) ta2.value=answer;
-    var b=document.getElementById("score");
-    if(b) b.textContent="もう一度、AIに採点してもらう";
+    showFeedback(result);
+  }).catch(function(err){
+    clearInterval(timer); state.busy=false; state.retryCount++;
+    showScoring("AI採点に失敗しました。回答はそのまま残っています。少し待って再送してください。再送時は、より短く採点するよう指示し直します。");
   });
+}
+
+function showFeedback(result){
+  var q=state.questions[state.idx];
+  var a=state.answers[state.idx];
+  var m=META[state.stance];
+  var isLast=state.idx>=state.questions.length-1;
+  setBand(m.kicker,m.title,m.note);
+  app.innerHTML=progressHtml(true)
+    +'<section class="card"><p class="scene">'+esc(q.scene)+'｜第'+(state.idx+1)+'問の採点結果</p>'
+    +'<p class="question">「'+esc(q.question)+'」</p>'
+    +'<div class="block"><h3>あなたの返し</h3><p class="your-answer">'+esc(a.answer)+'</p></div>'
+    +'<div class="score-head" style="margin-top:16px"><span class="score-num">'+result.score+'<small> 点</small></span>'
+    +'<span class="mood-delta">'+esc(m.moodLabel)+' '+(result.moodDelta>=0?"+":"")+result.moodDelta
+    +' → '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>'
+    +metricsHtml(result.metrics)
+    +'<div class="block"><h3>採点理由</h3><p>'+esc(result.reason)+'</p></div>'
+    +'<div class="block"><h3>相手の反応</h3><p>'+esc(result.reaction)+'</p></div>'
+    +'<div class="block"><h3>次に使える一言</h3><p class="advice">'+esc(result.advice)+'</p></div>'
+    +'</section>';
+  setBar('<button type="button" class="primary" id="next">'+(isLast?"最終結果を見る":"次の質問へ")+'</button>');
+  document.getElementById("next").addEventListener("click",function(){
+    if(isLast){ showFinal(); }
+    else{ state.idx++; state.retryCount=0; showQuestion(); }
+  });
+  window.scrollTo(0,0);
 }
 
 function metricsHtml(metrics){
@@ -1351,27 +1452,6 @@ function metricsHtml(metrics){
       +'<span class="val">'+v+'</span></div>';
   });
   return html+'</div><p class="hint">本音漏れ度だけは低いほど安全です。</p>';
-}
-
-function showQuestionResult(q,answer,result){
-  var m=META[state.stance];
-  var isLast=state.idx>=state.questions.length-1;
-  app.innerHTML=progressHtml()
-    +'<section class="card"><p class="scene">'+esc(q.scene)+'｜'+esc(q.speaker)+'「'+esc(q.question)+'」</p>'
-    +'<div class="your-answer">'+esc(answer)+'</div>'
-    +'<div class="score-head" style="margin-top:16px"><span class="score-num">'+result.score+'<small> 点</small></span>'
-    +'<span class="mood-delta">'+esc(m.moodLabel)+' '+(result.moodDelta>=0?"+":"")+result.moodDelta+' → '+state.mood+'（'+moodLabel(state.mood)+'）</span></div>'
-    +metricsHtml(result.metrics)
-    +'<div class="block"><h3>採点理由</h3><p>'+esc(result.reason)+'</p></div>'
-    +'<div class="block"><h3>相手の反応</h3><p>'+esc(result.reaction)+'</p></div>'
-    +'<div class="block"><h3>次に使える一言</h3><p class="advice">'+esc(result.advice)+'</p></div>'
-    +'</section>';
-  setBar('<button type="button" class="primary" id="next">'+(isLast?"最終結果を見る":"次の質問へ")+'</button>');
-  document.getElementById("next").addEventListener("click",function(){
-    if(isLast){ showFinal(); }
-    else{ state.idx++; showQuestion(); }
-  });
-  window.scrollTo(0,0);
 }
 
 function averageMetrics(){
@@ -1400,11 +1480,13 @@ function showFinal(){
   if(total>=85||state.mood>=85) hidden=m.hiddenGood;
   else if(state.mood<=20||total<30) hidden=m.hiddenBad;
   var qaHtml=state.answers.map(function(a,i){
-    return '<div class="qa"><p class="q">第'+(i+1)+'問 '+esc(a.q.speaker)+'「'+esc(a.q.question)+'」</p>'
+    return '<div class="qa"><p class="q">第'+(i+1)+'問 '+esc(a.q.scene)+'｜'+esc(a.q.speaker)+'「'+esc(a.q.question)+'」</p>'
       +'<p class="a">あなたの返し：'+esc(a.answer)+'</p>'
-      +'<p class="a">'+esc(a.result.reason)+'</p>'
-      +'<p class="a">次の一言：'+esc(a.result.advice)+'</p>'
-      +'<span class="s">'+a.result.score+'点</span></div>';
+      +'<div class="block"><h3>採点理由</h3><p>'+esc(a.result.reason)+'</p></div>'
+      +'<div class="block"><h3>相手の反応</h3><p>'+esc(a.result.reaction)+'</p></div>'
+      +'<div class="block"><h3>次に使える一言</h3><p class="advice">'+esc(a.result.advice)+'</p></div>'
+      +'<p style="margin:10px 0 0"><span class="s">'+a.result.score+'点</span>'
+      +' <span class="hint">'+esc(m.moodLabel)+' '+(a.result.moodDelta>=0?"+":"")+a.result.moodDelta+'</span></p></div>';
   }).join("");
   app.innerHTML='<section class="card"><p class="scene">最終結果｜'+esc(stanceLabel(state.stance))+'として帰省</p>'
     +'<div class="score-head"><span class="score-num">'+total+'<small> 点</small></span></div>'
